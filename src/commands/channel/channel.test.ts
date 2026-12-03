@@ -671,7 +671,10 @@ describe('channels delete', () => {
         await runChannelCommand(['delete', 'Engineering'])
 
         expect(client.channels.deleteChannel).not.toHaveBeenCalled()
-        expect(consoleSpy.mock.calls.some((c) => String(c[0]).includes('Use --yes'))).toBe(true)
+        expect(consoleSpy.mock.calls.map((c) => c[0])).toEqual([
+            'Would delete: Engineering (id:CH500)',
+            'Use --yes to confirm.',
+        ])
     })
 
     it('deletes when --yes is passed', async () => {
@@ -714,13 +717,29 @@ describe('channels delete', () => {
         const client = createClient()
         apiMocks.getCommsClient.mockResolvedValue(client)
 
-        await expect(runChannelCommand(['delete', 'Engineering', '--json'])).rejects.toHaveProperty(
-            'code',
-            'MISSING_YES_FLAG',
-        )
+        await expect(runChannelCommand(['delete', 'Engineering', '--json'])).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc channel delete, or --dry-run to preview it.',
+        })
         expect(client.channels.deleteChannel).not.toHaveBeenCalled()
         expect(refsMocks.resolveChannelRef).not.toHaveBeenCalled()
         expect(apiMocks.getCurrentWorkspaceId).not.toHaveBeenCalled()
+    })
+
+    it('prints a JSON preview with --dry-run --json', async () => {
+        const client = createClient()
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const consoleSpy = captureConsole('log')
+
+        await runChannelCommand(['delete', 'Engineering', '--dry-run', '--json'])
+
+        expect(client.channels.deleteChannel).not.toHaveBeenCalled()
+        expect(consoleSpy).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
+            status: 'preview',
+            command: 'tdc channel delete',
+            messages: ['Would delete: Engineering (id:CH500)'],
+        })
     })
 
     it('outputs JSON result with --yes --json', async () => {

@@ -478,6 +478,8 @@ Mutating commands accept \`--dry-run\` to preview the operation without making t
 Run without --dry-run to execute.
 \`\`\`
 
+Destructive commands (\`channel delete\`, \`comment delete\`, \`msg delete\`, \`groups delete\`, \`thread delete\`, \`thread done\`/\`undone\`, \`conversation done\`/\`undone\`, and bulk \`thread mark-read\`/\`mark-unread\`) only preview without \`--yes\`: they print \`Would …\` and \`Use --yes to confirm.\` and change nothing. Under \`--json\`, a missing \`--yes\` (without \`--dry-run\`) fails with \`CONFIRMATION_REQUIRED\` ("Pass --yes to execute <command>, or --dry-run to preview it.") before any API call, so a script never reads a preview as the result. \`--dry-run --json\` prints one \`{ "status": "preview", "command", "messages" }\` object instead of the text preview; bulk \`thread mark-read\`/\`mark-unread\` keep their per-thread rows with \`dryRun: true\`.
+
 ## Reference System
 
 Commands accept flexible references:

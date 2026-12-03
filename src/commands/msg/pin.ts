@@ -1,6 +1,7 @@
+import { printDryRun } from '@todoist/cli-core'
 import { getCommsClient } from '../../lib/api.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveMessageId } from '../../lib/refs.js'
 
 export function pinMessage(ref: string, options: MutationOptions): Promise<void> {

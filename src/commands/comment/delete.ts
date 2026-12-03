@@ -1,24 +1,16 @@
+import { previewUnlessConfirmed, requireConfirmation } from '@todoist/cli-core'
 import { getCommsClient } from '../../lib/api.js'
 import { CliError } from '../../lib/errors.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { assertChannelIsPublic } from '../../lib/public-channels.js'
 import { resolveCommentId } from '../../lib/refs.js'
 
+const COMMAND = 'tdc comment delete'
+
 export async function deleteComment(ref: string, options: MutationOptions): Promise<void> {
     const commentId = resolveCommentId(ref)
-
-    if (!options.yes && !options.dryRun) {
-        if (options.json) {
-            throw new CliError(
-                'MISSING_YES_FLAG',
-                '--yes is required to execute deletion in --json mode.',
-            )
-        }
-        console.log(`Would delete comment ${commentId}`)
-        console.log('Use --yes to confirm.')
-        return
-    }
+    requireConfirmation(options, { command: COMMAND })
 
     const client = await getCommsClient()
     const [comment, user] = await Promise.all([
@@ -32,14 +24,16 @@ export async function deleteComment(ref: string, options: MutationOptions): Prom
         throw new CliError('NOT_CREATOR', 'You can only delete comments that you created.')
     }
 
-    if (options.dryRun) {
-        const preview =
-            comment.content.length > 200 ? `${comment.content.slice(0, 200)}...` : comment.content
-        printDryRun('delete comment', {
-            Comment: commentId,
-            Thread: comment.threadId,
-            Content: preview,
+    const contentPreview =
+        comment.content.length > 200 ? `${comment.content.slice(0, 200)}...` : comment.content
+    if (
+        previewUnlessConfirmed(options, {
+            command: COMMAND,
+            action: 'delete comment',
+            summary: `Would delete comment ${commentId}`,
+            details: { Comment: commentId, Thread: comment.threadId, Content: contentPreview },
         })
+    ) {
         return
     }
 

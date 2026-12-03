@@ -1,32 +1,30 @@
+import { previewUnlessConfirmed, requireConfirmation } from '@todoist/cli-core'
 import { deleteGroup, getCurrentWorkspaceId } from '../../lib/api.js'
-import { CliError } from '../../lib/errors.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveGroupRef } from '../../lib/refs.js'
 
 type DeleteGroupOptions = MutationOptions & { yes?: boolean }
 
+const COMMAND = 'tdc groups delete'
+
 export async function deleteGroupCommand(ref: string, options: DeleteGroupOptions): Promise<void> {
+    requireConfirmation(options, { command: COMMAND })
+
     const workspaceId = await getCurrentWorkspaceId()
     const group = await resolveGroupRef(ref, workspaceId)
 
-    if (options.dryRun) {
-        printDryRun('delete group', {
-            Group: `${group.name} (id:${group.id})`,
-            Members: `${group.userIds.length}`,
+    if (
+        previewUnlessConfirmed(options, {
+            command: COMMAND,
+            action: 'delete group',
+            summary: `Would delete: ${group.name} (id:${group.id}, ${group.userIds.length} members)`,
+            details: {
+                Group: `${group.name} (id:${group.id})`,
+                Members: `${group.userIds.length}`,
+            },
         })
-        return
-    }
-
-    if (!options.yes) {
-        if (options.json) {
-            throw new CliError(
-                'MISSING_YES_FLAG',
-                '--yes is required to execute deletion in --json mode.',
-            )
-        }
-        console.log(`Would delete: ${group.name} (id:${group.id}, ${group.userIds.length} members)`)
-        console.log('Use --yes to confirm.')
+    ) {
         return
     }
 

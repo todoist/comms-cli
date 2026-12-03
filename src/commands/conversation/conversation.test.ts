@@ -1199,9 +1199,38 @@ describe('conversation done', () => {
 
         await expect(
             program.parseAsync(['node', 'tdc', 'conversation', 'done', '42', '--json']),
-        ).rejects.toHaveProperty('code', 'MISSING_YES_FLAG')
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc conversation done, or --dry-run to preview it.',
+        })
 
+        expect(client.conversations.getConversation).not.toHaveBeenCalled()
         expect(client.conversations.archiveConversation).not.toHaveBeenCalled()
+    })
+
+    it('prints a JSON preview with --dry-run --json', async () => {
+        const conversation = createConversation(42, [1, 2], '2026-03-08T10:00:00.000Z')
+        const client = createClient({ activeConversations: [conversation] })
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const program = createProgram()
+        const consoleSpy = captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'done',
+            '42',
+            '--dry-run',
+            '--json',
+        ])
+
+        expect(consoleSpy).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
+            status: 'preview',
+            command: 'tdc conversation done',
+            messages: ['Would archive: conversation 42'],
+        })
     })
 
     it('shows dry run output', async () => {
@@ -1317,9 +1346,38 @@ describe('conversation undone', () => {
 
         await expect(
             program.parseAsync(['node', 'tdc', 'conversation', 'undone', '42', '--json']),
-        ).rejects.toHaveProperty('code', 'MISSING_YES_FLAG')
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc conversation undone, or --dry-run to preview it.',
+        })
 
+        expect(client.conversations.getConversation).not.toHaveBeenCalled()
         expect(client.conversations.unarchiveConversation).not.toHaveBeenCalled()
+    })
+
+    it('prints a JSON preview with --dry-run --json', async () => {
+        const conversation = createConversation(42, [1, 2], '2026-03-08T10:00:00.000Z')
+        const client = createClient({ activeConversations: [conversation] })
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const program = createProgram()
+        const consoleSpy = captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'undone',
+            '42',
+            '--dry-run',
+            '--json',
+        ])
+
+        expect(consoleSpy).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
+            status: 'preview',
+            command: 'tdc conversation undone',
+            messages: ['Would unarchive: conversation 42'],
+        })
     })
 
     it('shows dry run output for an archived conversation without a status line', async () => {

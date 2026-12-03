@@ -145,7 +145,7 @@ don't duplicate it here.
   `resolveGroupRef`, `resolveUserRefs`, `parseNotifyIdRefs`.
 - **`output.ts`** — `formatJson` / `formatNdjson` (+ paginated variants) with
   per-`EntityType` essential-field filtering, `formatError` / `formatErrorJson`,
-  `printJson` / `printNdjson` / `printEmpty` / `printDryRun`, `colors`, `pluralize`,
+  `printJson` / `printNdjson` / `printEmpty`, `colors`, `pluralize`,
   `closedThreadBadge` (the `(closed)` marker after a thread title), `pinnedBadge` (the
   `(pinned)` marker after a pinned comment's or message's time).
 - **`options.ts`** — `ViewOptions`, `PaginatedViewOptions`, `MutationOptions`
@@ -205,6 +205,9 @@ don't duplicate it here.
 - **Mutation with `--json`:** `src/commands/channel/create.ts` — the reference
   impl for `MutationOptions`, `ensureWriteAllowed`, `printDryRun`, and
   `formatJson(entity, 'channel', options.full)`.
+- **Destructive command behind `--yes`:** `src/commands/channel/delete.ts` —
+  `requireConfirmation` before any request and `previewUnlessConfirmed` once
+  the target is resolved, both from `@todoist/cli-core` (as is `printDryRun`).
 - **Grouped command:** `src/commands/thread/index.ts` + siblings — implicit
   `view` default, one file per subcommand, `thread/helpers.ts` for shared logic.
 

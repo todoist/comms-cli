@@ -1,7 +1,7 @@
+import { previewUnlessConfirmed, requireConfirmation } from '@todoist/cli-core'
 import { getCommsClient } from '../../lib/api.js'
-import { CliError } from '../../lib/errors.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { assertChannelIsPublic } from '../../lib/public-channels.js'
 import { resolveThreadId } from '../../lib/refs.js'
 import { threadLabel } from './helpers.js'
@@ -12,7 +12,9 @@ async function setThreadArchiveState(
     archive: boolean,
 ): Promise<void> {
     const action = archive ? 'archive' : 'unarchive'
+    const command = `tdc thread ${archive ? 'done' : 'undone'}`
     const threadId = resolveThreadId(ref)
+    requireConfirmation(options, { command })
 
     const client = await getCommsClient()
     const thread = await client.threads.getThread(threadId)
@@ -20,23 +22,17 @@ async function setThreadArchiveState(
 
     const noop = thread.isArchived === archive
 
-    if (options.dryRun) {
-        printDryRun(`${action} thread`, {
-            Thread: threadLabel(thread),
-            Status: noop ? (archive ? 'already archived' : 'already in inbox') : undefined,
+    if (
+        previewUnlessConfirmed(options, {
+            command,
+            action: `${action} thread`,
+            summary: `Would ${action}: ${threadLabel(thread)}`,
+            details: {
+                Thread: threadLabel(thread),
+                Status: noop ? (archive ? 'already archived' : 'already in inbox') : undefined,
+            },
         })
-        return
-    }
-
-    if (!options.yes) {
-        if (options.json) {
-            throw new CliError(
-                'MISSING_YES_FLAG',
-                `--yes is required to execute ${action} in --json mode.`,
-            )
-        }
-        console.log(`Would ${action}: ${threadLabel(thread)}`)
-        console.log('Use --yes to confirm.')
+    ) {
         return
     }
 

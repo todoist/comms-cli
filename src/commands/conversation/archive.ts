@@ -1,6 +1,6 @@
+import { previewUnlessConfirmed, requireConfirmation } from '@todoist/cli-core'
 import { getCommsClient } from '../../lib/api.js'
-import { CliError } from '../../lib/errors.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveConversationId } from '../../lib/refs.js'
 import { conversationLabel, type DoneOptions } from './helpers.js'
 
@@ -10,30 +10,26 @@ async function setConversationArchiveState(
     archive: boolean,
 ): Promise<void> {
     const action = archive ? 'archive' : 'unarchive'
+    const command = `tdc conversation ${archive ? 'done' : 'undone'}`
     const conversationId = resolveConversationId(ref)
+    requireConfirmation(options, { command })
 
     const client = await getCommsClient()
     const conversation = await client.conversations.getConversation(conversationId)
 
     const noop = conversation.archived === archive
 
-    if (options.dryRun) {
-        printDryRun(`${action} conversation`, {
-            Conversation: conversationLabel(conversation),
-            Status: noop ? (archive ? 'already archived' : 'not archived') : undefined,
+    if (
+        previewUnlessConfirmed(options, {
+            command,
+            action: `${action} conversation`,
+            summary: `Would ${action}: ${conversationLabel(conversation)}`,
+            details: {
+                Conversation: conversationLabel(conversation),
+                Status: noop ? (archive ? 'already archived' : 'not archived') : undefined,
+            },
         })
-        return
-    }
-
-    if (!options.yes) {
-        if (options.json) {
-            throw new CliError(
-                'MISSING_YES_FLAG',
-                `--yes is required to execute ${action} in --json mode.`,
-            )
-        }
-        console.log(`Would ${action}: ${conversationLabel(conversation)}`)
-        console.log('Use --yes to confirm.')
+    ) {
         return
     }
 

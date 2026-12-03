@@ -361,9 +361,30 @@ describe('comment delete', () => {
 
         await expect(
             program.parseAsync(['node', 'tdc', 'comment', 'delete', '300', '--json']),
-        ).rejects.toHaveProperty('code', 'MISSING_YES_FLAG')
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc comment delete, or --dry-run to preview it.',
+        })
+
+        expect(client.comments.getComment).not.toHaveBeenCalled()
+        expect(client.comments.deleteComment).not.toHaveBeenCalled()
+    })
+
+    it('prints a JSON preview with --dry-run --json', async () => {
+        const client = createClient()
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const program = createProgram()
+        const consoleSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'comment', 'delete', '300', '--dry-run', '--json'])
 
         expect(client.comments.deleteComment).not.toHaveBeenCalled()
+        expect(consoleSpy).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
+            status: 'preview',
+            command: 'tdc comment delete',
+            messages: ['Would delete comment 300'],
+        })
     })
 })
 

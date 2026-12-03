@@ -1,9 +1,10 @@
+import { printDryRun } from '@todoist/cli-core'
 import chalk from 'chalk'
 import { getCommsClient } from '../../lib/api.js'
 import { uploadAttachments, validateAttachmentFiles } from '../../lib/attachments.js'
 import { CliError } from '../../lib/errors.js'
 import { openEditor, readContent } from '../../lib/input.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveConversationId } from '../../lib/refs.js'
 import type { ReplyOptions } from './helpers.js'
 

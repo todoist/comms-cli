@@ -1,23 +1,15 @@
+import { previewUnlessConfirmed, requireConfirmation } from '@todoist/cli-core'
 import { getCommsClient } from '../../lib/api.js'
 import { CliError } from '../../lib/errors.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveMessageId } from '../../lib/refs.js'
+
+const COMMAND = 'tdc msg delete'
 
 export async function deleteMessage(ref: string, options: MutationOptions): Promise<void> {
     const messageId = resolveMessageId(ref)
-
-    if (!options.yes && !options.dryRun) {
-        if (options.json) {
-            throw new CliError(
-                'MISSING_YES_FLAG',
-                '--yes is required to execute deletion in --json mode.',
-            )
-        }
-        console.log(`Would delete message ${messageId}`)
-        console.log('Use --yes to confirm.')
-        return
-    }
+    requireConfirmation(options, { command: COMMAND })
 
     const client = await getCommsClient()
     const [message, user] = await Promise.all([
@@ -29,14 +21,20 @@ export async function deleteMessage(ref: string, options: MutationOptions): Prom
         throw new CliError('NOT_CREATOR', 'You can only delete messages that you created.')
     }
 
-    if (options.dryRun) {
-        const preview =
-            message.content.length > 200 ? `${message.content.slice(0, 200)}...` : message.content
-        printDryRun('delete message', {
-            Message: messageId,
-            Conversation: message.conversationId,
-            Content: preview,
+    const contentPreview =
+        message.content.length > 200 ? `${message.content.slice(0, 200)}...` : message.content
+    if (
+        previewUnlessConfirmed(options, {
+            command: COMMAND,
+            action: 'delete message',
+            summary: `Would delete message ${messageId}`,
+            details: {
+                Message: messageId,
+                Conversation: message.conversationId,
+                Content: contentPreview,
+            },
         })
+    ) {
         return
     }
 

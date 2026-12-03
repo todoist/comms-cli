@@ -377,7 +377,10 @@ describe('tdc groups delete', () => {
         await program.parseAsync(['node', 'tdc', 'groups', 'delete', 'Frontend'])
 
         expect(apiMocks.deleteGroup).not.toHaveBeenCalled()
-        expect(consoleSpy.mock.calls.some((c) => String(c[0]).includes('Use --yes'))).toBe(true)
+        expect(consoleSpy.mock.calls.map((c) => c[0])).toEqual([
+            'Would delete: Frontend (id:GR100, 3 members)',
+            'Use --yes to confirm.',
+        ])
     })
 
     it('deletes when --yes is passed', async () => {
@@ -389,11 +392,39 @@ describe('tdc groups delete', () => {
         expect(apiMocks.deleteGroup).toHaveBeenCalledWith('GR100', 1)
     })
 
-    it('errors in --json mode without --yes', async () => {
+    it('errors in --json mode without --yes before looking the group up', async () => {
         const program = createProgram()
         await expect(
             program.parseAsync(['node', 'tdc', 'groups', 'delete', 'Frontend', '--json']),
-        ).rejects.toMatchObject({ code: 'MISSING_YES_FLAG' })
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc groups delete, or --dry-run to preview it.',
+        })
+        expect(refsMocks.resolveGroupRef).not.toHaveBeenCalled()
+        expect(apiMocks.deleteGroup).not.toHaveBeenCalled()
+    })
+
+    it('prints a JSON preview with --dry-run --json', async () => {
+        const program = createProgram()
+        const consoleSpy = captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'groups',
+            'delete',
+            'Frontend',
+            '--dry-run',
+            '--json',
+        ])
+
+        expect(apiMocks.deleteGroup).not.toHaveBeenCalled()
+        expect(consoleSpy).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
+            status: 'preview',
+            command: 'tdc groups delete',
+            messages: ['Would delete: Frontend (id:GR100, 3 members)'],
+        })
     })
 })
 

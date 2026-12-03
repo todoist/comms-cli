@@ -1,6 +1,7 @@
+import { printDryRun } from '@todoist/cli-core'
 import { getCurrentWorkspaceId, updateGroup } from '../../lib/api.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveGroupRef } from '../../lib/refs.js'
 import { validateNonEmptyName } from '../../lib/validation.js'
 

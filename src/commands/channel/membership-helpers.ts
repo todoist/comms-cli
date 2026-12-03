@@ -1,3 +1,4 @@
+import { printDryRun } from '@todoist/cli-core'
 import type { Channel, Group, VisibleWorkspaceUser } from '@todoist/comms-sdk'
 import {
     addUsersToChannel,
@@ -6,7 +7,7 @@ import {
     removeUsersFromChannel,
 } from '../../lib/api.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { colors, formatJson, pluralize, printDryRun } from '../../lib/output.js'
+import { colors, formatJson, pluralize } from '../../lib/output.js'
 import { resolveChannelMemberRefs, resolveChannelRef } from '../../lib/refs.js'
 
 export type ChannelMutationOptions = MutationOptions
