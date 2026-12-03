@@ -1,3 +1,13 @@
+## [6.0.0](https://github.com/todoist/comms-cli/compare/v5.6.0...v6.0.0) (2026-12-03)
+
+### ⚠ BREAKING CHANGES
+
+- use cli-core's confirmation flow for destructive commands (#141)
+
+### Features
+
+- use cli-core's confirmation flow for destructive commands ([#141](https://github.com/todoist/comms-cli/issues/141)) ([92541cb](https://github.com/todoist/comms-cli/commit/92541cb45be4c768eb47554170a7c080b9b89f60))
+
 ## [5.6.0](https://github.com/todoist/comms-cli/compare/v5.5.0...v5.6.0) (2026-11-27)
 
 ### Features
