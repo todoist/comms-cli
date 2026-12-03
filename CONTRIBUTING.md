@@ -26,10 +26,11 @@ After cloning the repository and installing dependencies with `npm install`, sev
 - `npm run dev`: Runs in development mode
 - `npm run lint`: Auto-fixes lint and formatting issues
 - `npm run lint:check`: Validates code quality and formatting
-- `npm test`: Runs all tests
+- `npm test`: Runs the package's tests (publishing runs these)
+- `npm run test:agents`: Runs the agent tooling's tests in `.agents/scripts/`, for changes to the agent tooling
 - `npm run test:watch`: Runs tests in watch mode
 - `npm run type-check`: Type checks without emitting
-- `npm run verify`: Runs every check CI runs (lint, format, types, tests, build, skill sync) in about fifteen seconds
+- `npm run verify`: Runs every check CI runs (lint, format, types, tests, build, skill sync, agent tooling tests) in about fifteen seconds
 
 ## Sending a Pull Request
 

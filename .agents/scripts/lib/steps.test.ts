@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -128,6 +128,21 @@ describe('verify covers CI', () => {
             const commands = (pkg.scripts[script ?? ''] ?? '').split('&&').map(normalize)
             expect({ script, commands }).toEqual({ script, commands: entry.steps.map(stepCommand) })
         }
+    })
+
+    it('watches only paths that exist, so a rename cannot stop a step running locally', () => {
+        const missing = VERIFY_STEPS.flatMap((step) =>
+            (step.onlyWhenChanged ?? [])
+                // hook-wiring.test.ts checks .cursor/ holds no hooks file, so adding one runs the tests.
+                .filter((path) => path !== '.cursor/' && !existsSync(join(REPO_ROOT, path)))
+                .map((path) => `${step.name}: ${path}`),
+        )
+        expect(missing).toEqual([])
+    })
+
+    it('starts the agent tooling tests after the package tests, so their pools never compete', () => {
+        const agents = VERIFY_STEPS.find((step) => step.name === 'tests:agents')
+        expect(agents?.waitFor).toEqual(['tests'])
     })
 
     it('names only steps that exist', () => {

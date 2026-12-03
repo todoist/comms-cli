@@ -1,6 +1,8 @@
 name: Test
 
 on:
+    push:
+        branches: [main, next]
     pull_request:
 
 permissions:
@@ -33,3 +35,6 @@ jobs:
 
             - name: Run tests
               run: npm test
+
+            - name: Run agent tooling tests
+              run: npm run test:agents

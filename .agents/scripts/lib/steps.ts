@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { readJson } from './state.ts'
+import { AGENT_DOCS, TEST_HELPER_PATHS } from './tree.ts'
 import type { Step } from './verify.ts'
 
 const bin = (tool: string) => `node_modules/.bin/${tool}`
@@ -16,6 +17,35 @@ export const VERIFY_STEPS: Step[] = [
     { name: 'types', command: bin('tsc'), args: ['--noEmit'] },
     { name: 'types:tools', command: bin('tsc'), args: ['--noEmit', '-p', '.agents/scripts'] },
     { name: 'tests', command: bin('vitest'), args: ['run'], env: CI_ENV },
+    {
+        name: 'tests:agents',
+        command: bin('vitest'),
+        args: ['run', '--config', 'vitest.agents.config.ts'],
+        env: CI_ENV,
+        // After the package tests, so two vitest pools don't share the CPU and slow each other into
+        // timeouts.
+        waitFor: ['tests'],
+        // Everything the tests in .agents/scripts read from the checkout.
+        onlyWhenChanged: [
+            '.agents/',
+            'vitest.agents.config.ts',
+            // Its scripts (instructions, steps) and what it packs (package-contents).
+            'package.json',
+            // The tools the tests run: lefthook, npm and @todoist/cli-core/testing.
+            'package-lock.json',
+            '.github/workflows/',
+            'lefthook.yml',
+            // The hook configs (hook-wiring) and the skill links (instructions).
+            '.claude/',
+            '.codex/',
+            '.pi/',
+            // hook-wiring.test.ts checks that no Cursor hooks file appears.
+            '.cursor/',
+            ...AGENT_DOCS,
+            // The test helpers the write-tests skill names (instructions).
+            ...TEST_HELPER_PATHS,
+        ],
+    },
     { name: 'build', command: 'npm', args: ['run', '--silent', 'build'], env: CI_ENV },
     {
         name: 'skill-sync',
@@ -37,6 +67,7 @@ export const CI_EQUIVALENTS: { run: string; steps: string[]; why?: string }[] = 
     { run: 'npm run lint:check', steps: ['lint', 'format'] },
     { run: 'npm run build', steps: ['build'] },
     { run: 'npm test', steps: ['tests'] },
+    { run: 'npm run test:agents', steps: ['tests:agents'] },
     { run: 'npm run check:skill-sync', steps: ['skill-sync'] },
     {
         run: 'gh skill publish --dry-run',

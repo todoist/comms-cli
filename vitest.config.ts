@@ -4,8 +4,7 @@ export default defineConfig({
     test: {
         globals: true,
         root: 'src',
-        // The agent tooling's tests live outside `root`, next to the tooling.
-        include: ['**/*.{test,spec}.{js,ts}', '../.agents/scripts/**/*.test.ts'],
+        include: ['**/*.{test,spec}.{js,ts}'],
         exclude: ['dist/**/*', 'node_modules/**/*'],
         // Inline @todoist/cli-core so vitest's module mocks (e.g. vi.doMock for
         // 'node:fs/promises' or vi.mock('@todoist/cli-core', …)) reach its

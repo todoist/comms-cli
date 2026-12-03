@@ -48,9 +48,10 @@ come from `@todoist/cli-core`.
 ├─ tsconfig.json          # Includes src + tests (type-check, IDE)
 ├─ tsconfig.build.json    # Excludes *.test.ts/.spec.ts, __mocks__, __fixtures__
 ├─ vitest.config.ts       # { globals, root: 'src', inlines @todoist/cli-core }
+├─ vitest.agents.config.ts # The agent tooling's tests (.agents/scripts/)
 ├─ .oxlintrc.json / .oxfmtrc.json
 ├─ lefthook.yml           # Git hooks: branch guard; pre-commit lint, format, types;
-│                         # pre-push tests
+│                         # pre-push npm test
 ├─ renovate.json          # Dependency automation
 └─ release.config.js      # semantic-release config
 ```
@@ -264,9 +265,11 @@ see a per-command `--user`).
 
 ## Testing
 
-- **Runner:** vitest. `npm test` (one-shot, including the agent tooling's tests
-  in `.agents/scripts/`), `npm run test:watch`. Single file:
-  `npx vitest run src/lib/refs.test.ts`.
+- **Runner:** vitest. `npm test` (one-shot, the package's tests; `prepublishOnly`
+  runs it), `npm run test:watch`. Single file:
+  `npx vitest run src/lib/refs.test.ts`. The agent tooling's tests in
+  `.agents/scripts/` run apart, with `npm run test:agents`
+  (`vitest.agents.config.ts`); see `docs/agents.md`.
 - **Location:** colocated `*.test.ts` next to the module under test.
 - **Fixtures:** `src/lib/__fixtures__/accounts.ts` (`ACCOUNT_ALAN` /
   `ACCOUNT_ELLIE`) — don't hand-build account objects. Manual npm-package mocks
@@ -291,7 +294,8 @@ see a per-command `--user`).
   `prepare` script. `pre-commit` refuses commits on `main`, then lints and
   formats staged files and runs the type check; `commit-msg` repeats the
   branch rule for empty commits; `pre-push` refuses pushes to `main`, then
-  runs the tests. See `docs/agents.md`.
+  runs `npm test`, the package's tests only (the agent tooling's tests run in
+  CI, and in verify when something they read changed). See `docs/agents.md`.
 - **Release:** semantic-release on merge to `main`; Conventional Commits required
   (enforced by `check-semantic-pull-request.yml`). `update-comms-sdk.yml` keeps
   `@todoist/comms-sdk` current.

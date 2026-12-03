@@ -6,7 +6,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { git } from './lib/git.ts'
 import { REPO_ROOT } from './lib/test-repo.ts'
-import { AGENT_DOCS } from './lib/tree.ts'
+import { AGENT_DOCS, TEST_HELPER_PATHS } from './lib/tree.ts'
 
 const SKILLS_DIR = join(REPO_ROOT, '.agents/skills')
 const skills = readdirSync(SKILLS_DIR).filter((name) => !name.startsWith('.'))
@@ -149,11 +149,11 @@ it('names only test helpers that the fixtures, global-args or @todoist/cli-core/
     const skill = readFileSync(join(SKILLS_DIR, 'write-tests/SKILL.md'), 'utf8')
     const section = skill.split('## Helpers')[1]?.split('\n## ')[0] ?? ''
     const named = [...section.matchAll(/`(\w+)`/g)].map((match) => match[1] ?? '')
-    const fixtures = join(REPO_ROOT, 'src/lib/__fixtures__')
-    const sources = [
-        ...readdirSync(fixtures).map((file) => join(fixtures, file)),
-        join(REPO_ROOT, 'src/lib/global-args.ts'),
-    ]
+    // A path ending in `/` is a folder of helper files.
+    const sources = TEST_HELPER_PATHS.flatMap((path) => {
+        const full = join(REPO_ROOT, path)
+        return path.endsWith('/') ? readdirSync(full).map((file) => join(full, file)) : [full]
+    })
     const local = sources.flatMap((file) =>
         [
             ...readFileSync(file, 'utf8').matchAll(
