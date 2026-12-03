@@ -109,7 +109,7 @@ throw new CliError('ERROR_CODE', 'User-facing message', ['Optional hint'])
 
 ## Git hooks and agent tooling
 
-- Lefthook refuses commits and pushes to `main`, runs oxlint, oxfmt and the type check on pre-commit, and the tests on pre-push. Work on a branch.
+- Lefthook refuses commits and pushes to `main`, runs oxlint, oxfmt and the type check on pre-commit, and `npm test` (the package's tests only) on pre-push. The agent tooling's tests run in CI, and in `npm run verify` when something they read changed. Work on a branch.
 - Your `git push` and `gh pr create` are stopped until `npm run verify` has passed on exactly the commit being pushed (Claude Code, Codex and Cursor hooks, and a Pi extension), or on the same changes before a rebase that only moved `main` under them. Verify, then commit exactly what it saw, or commit first and verify the clean tree. If something must be pushed unverified, ask the person you're working with to push it.
 - Agent tooling lives in `.agents/scripts/`, never in `scripts/` (which ships in the npm package).
 - How it all fits together: [`docs/agents.md`](docs/agents.md).

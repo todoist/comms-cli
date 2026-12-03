@@ -140,6 +140,11 @@ describe('verify covers CI', () => {
         expect(missing).toEqual([])
     })
 
+    it('starts the agent tooling tests after the package tests, so their pools never compete', () => {
+        const agents = VERIFY_STEPS.find((step) => step.name === 'tests:agents')
+        expect(agents?.waitFor).toEqual(['tests'])
+    })
+
     it('names only steps that exist', () => {
         const names = VERIFY_STEPS.map((step) => step.name)
         for (const entry of CI_EQUIVALENTS) {

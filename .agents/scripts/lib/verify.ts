@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { createWriteStream, mkdirSync, readFileSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { cleanGitEnv, resolveCommit } from './git.ts'
 import { forgetPassedChanges, recordPassedPatch } from './patches.ts'
@@ -24,8 +24,9 @@ export type Step = {
     waitFor?: string[]
     env?: Record<string, string>
     /**
-     * Runs only when a path changed since the base starts with one of these. CI runs the step on
-     * every pull request regardless.
+     * Runs only when a path changed since the base starts with one of these, or a file was deleted
+     * or renamed (the agent docs may name it). With nothing changed it runs, as every step does. CI
+     * runs the step on every pull request regardless.
      */
     onlyWhenChanged?: string[]
 }
@@ -101,10 +102,15 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyResult> {
 }
 
 /** Whether a step has to run: always, unless it names what it reads and none of that changed. */
-function needed(step: Step, changes: string[] | undefined): boolean {
+function needed(root: string, step: Step, changes: string[] | undefined): boolean {
     const prefixes = step.onlyWhenChanged
-    if (prefixes === undefined || changes === undefined) return true
-    return changes.some((path) => prefixes.some((prefix) => path.startsWith(prefix)))
+    // No base, or nothing changed: verify checks the whole tree, so every step runs.
+    if (prefixes === undefined || changes === undefined || changes.length === 0) return true
+    return changes.some(
+        (path) =>
+            // A deleted or renamed file may be one the agent docs name.
+            !existsSync(join(root, path)) || prefixes.some((prefix) => path.startsWith(prefix)),
+    )
 }
 
 async function runSteps(
@@ -119,7 +125,7 @@ async function runSteps(
         const existing = results.get(step.name)
         if (existing) return existing
         // A skipped step counts as passed, so the steps after it still run.
-        if (!needed(step, since.changes)) {
+        if (!needed(root, step, since.changes)) {
             out(
                 `- ${step.name} skipped: nothing it reads changed since ${since.baseName}; CI runs it on every pull request`,
             )

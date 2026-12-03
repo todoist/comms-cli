@@ -314,6 +314,21 @@ describe('a step that runs only when what it reads changed', () => {
         expect(lines.some((line) => line.startsWith('✓ report'))).toBe(true)
     })
 
+    it('runs when nothing changed, since verify then checks the whole tree', async () => {
+        expect(await verify([pass('lint'), agents])).toEqual({ ok: false, recorded: false })
+        expect(lines[0]).toBe('No changes since main; checking the tree anyway.')
+        expect(lines.some((line) => line.startsWith('✗ agents (exit 3'))).toBe(true)
+    })
+
+    it.each([
+        ['deleted', () => rmSync(join(repo.dir, 'README.md'))],
+        ['renamed', () => repo.git(['mv', 'src/a.ts', 'src/b.ts'])],
+    ])('runs when a file was %s, since the agent docs may name it', async (_kind, change) => {
+        change()
+        expect(await verify([pass('lint'), agents])).toEqual({ ok: false, recorded: false })
+        expect(lines.some((line) => line.startsWith('✗ agents (exit 3'))).toBe(true)
+    })
+
     it('runs without a default branch, since there is nothing to compare with', async () => {
         const result = await verify([agents], { base: null })
         expect(result).toEqual({ ok: false, recorded: false })

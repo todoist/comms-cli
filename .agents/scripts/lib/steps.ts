@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { readJson } from './state.ts'
-import { AGENT_DOCS } from './tree.ts'
+import { AGENT_DOCS, TEST_HELPER_PATHS } from './tree.ts'
 import type { Step } from './verify.ts'
 
 const bin = (tool: string) => `node_modules/.bin/${tool}`
@@ -22,6 +22,9 @@ export const VERIFY_STEPS: Step[] = [
         command: bin('vitest'),
         args: ['run', '--config', 'vitest.agents.config.ts'],
         env: CI_ENV,
+        // After the package tests, so two vitest pools don't share the CPU and slow each other into
+        // timeouts.
+        waitFor: ['tests'],
         // Everything the tests in .agents/scripts read from the checkout.
         onlyWhenChanged: [
             '.agents/',
@@ -40,8 +43,7 @@ export const VERIFY_STEPS: Step[] = [
             '.cursor/',
             ...AGENT_DOCS,
             // The test helpers the write-tests skill names (instructions).
-            'src/lib/__fixtures__/',
-            'src/lib/global-args.ts',
+            ...TEST_HELPER_PATHS,
         ],
     },
     { name: 'build', command: 'npm', args: ['run', '--silent', 'build'], env: CI_ENV },
