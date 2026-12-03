@@ -1,3 +1,4 @@
+import { printDryRun } from '@todoist/cli-core'
 import {
     addUsersToGroup,
     getCurrentWorkspaceId,
@@ -6,7 +7,7 @@ import {
 } from '../../lib/api.js'
 import { CliError } from '../../lib/errors.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveGroupRef, resolveUserRefs } from '../../lib/refs.js'
 
 function joinUserRefs(userRefs: string[]): string {

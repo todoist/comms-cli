@@ -1602,7 +1602,10 @@ describe('thread read', () => {
 
         await expect(
             program.parseAsync(['node', 'tdc', 'thread', 'mark-read', '500', '501', '--json']),
-        ).rejects.toHaveProperty('code', 'MISSING_YES_FLAG')
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc thread mark-read, or --dry-run to preview it.',
+        })
         expect(client.threads.markRead).not.toHaveBeenCalled()
     })
 
@@ -1738,9 +1741,29 @@ describe('thread delete', () => {
 
         await expect(
             program.parseAsync(['node', 'tdc', 'thread', 'delete', '500', '--json']),
-        ).rejects.toHaveProperty('code', 'MISSING_YES_FLAG')
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc thread delete, or --dry-run to preview it.',
+        })
 
+        expect(client.threads.getThread).not.toHaveBeenCalled()
         expect(client.threads.deleteThread).not.toHaveBeenCalled()
+    })
+
+    it('prints a JSON preview with --dry-run --json', async () => {
+        const client = createClient()
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const program = createProgram()
+        const consoleSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'thread', 'delete', '500', '--dry-run', '--json'])
+
+        expect(consoleSpy).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
+            status: 'preview',
+            command: 'tdc thread delete',
+            messages: ['Would delete: Test Thread'],
+        })
     })
 
     it('errors when thread creator does not match session user', async () => {
@@ -2059,9 +2082,30 @@ describe('thread done', () => {
 
         await expect(
             program.parseAsync(['node', 'tdc', 'thread', 'done', '500', '--json']),
-        ).rejects.toHaveProperty('code', 'MISSING_YES_FLAG')
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc thread done, or --dry-run to preview it.',
+        })
+
+        expect(client.threads.getThread).not.toHaveBeenCalled()
+        expect(client.inbox.archiveThread).not.toHaveBeenCalled()
+    })
+
+    it('prints a JSON preview with --dry-run --json', async () => {
+        const client = createClient()
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const program = createProgram()
+        const consoleSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'thread', 'done', '500', '--dry-run', '--json'])
 
         expect(client.inbox.archiveThread).not.toHaveBeenCalled()
+        expect(consoleSpy).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
+            status: 'preview',
+            command: 'tdc thread done',
+            messages: ['Would archive: Test Thread (500)'],
+        })
     })
 
     it('shows dry run output', async () => {
@@ -2173,9 +2217,29 @@ describe('thread undone', () => {
 
         await expect(
             program.parseAsync(['node', 'tdc', 'thread', 'undone', '500', '--json']),
-        ).rejects.toHaveProperty('code', 'MISSING_YES_FLAG')
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc thread undone, or --dry-run to preview it.',
+        })
 
+        expect(client.threads.getThread).not.toHaveBeenCalled()
         expect(client.inbox.unarchiveThread).not.toHaveBeenCalled()
+    })
+
+    it('prints a JSON preview with --dry-run --json', async () => {
+        const client = createClient()
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const program = createProgram()
+        const consoleSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'thread', 'undone', '500', '--dry-run', '--json'])
+
+        expect(consoleSpy).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
+            status: 'preview',
+            command: 'tdc thread undone',
+            messages: ['Would unarchive: Test Thread (500)'],
+        })
     })
 
     it('shows dry run output for an archived thread without a status line', async () => {
@@ -2503,7 +2567,10 @@ describe('thread mark-unread', () => {
 
         await expect(
             program.parseAsync(['node', 'tdc', 'thread', 'mark-unread', '500', '501', '--json']),
-        ).rejects.toHaveProperty('code', 'MISSING_YES_FLAG')
+        ).rejects.toMatchObject({
+            code: 'CONFIRMATION_REQUIRED',
+            message: 'Pass --yes to execute tdc thread mark-unread, or --dry-run to preview it.',
+        })
         expect(client.threads.markUnread).not.toHaveBeenCalled()
     })
 

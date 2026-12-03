@@ -1,8 +1,9 @@
+import { printDryRun } from '@todoist/cli-core'
 import { Command } from 'commander'
 import { getCommsClient } from '../lib/api.js'
 import { CliError } from '../lib/errors.js'
 import type { MutationOptions } from '../lib/options.js'
-import { formatJson, printDryRun } from '../lib/output.js'
+import { formatJson } from '../lib/output.js'
 import { resolveCommentId, resolveMessageId, resolveThreadId } from '../lib/refs.js'
 
 type TargetType = 'thread' | 'comment' | 'message'

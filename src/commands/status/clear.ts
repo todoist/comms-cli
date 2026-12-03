@@ -1,7 +1,7 @@
+import { printDryRun } from '@todoist/cli-core'
 import { getCommsClient } from '../../lib/api.js'
 import { CliError } from '../../lib/errors.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { printDryRun } from '../../lib/output.js'
 import { formatStatus } from '../../lib/status.js'
 import { formatStatusJson } from './helpers.js'
 

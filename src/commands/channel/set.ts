@@ -1,3 +1,4 @@
+import { printDryRun } from '@todoist/cli-core'
 import type { User } from '@todoist/comms-sdk'
 import {
     addUsersToChannel,
@@ -8,7 +9,7 @@ import {
 } from '../../lib/api.js'
 import { CliError } from '../../lib/errors.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, pluralize, printDryRun } from '../../lib/output.js'
+import { formatJson, pluralize } from '../../lib/output.js'
 import { resolveChannelMemberRefs, resolveChannelRef } from '../../lib/refs.js'
 import { channelUserIds, describeExpansion, logExpansion } from './membership-helpers.js'
 

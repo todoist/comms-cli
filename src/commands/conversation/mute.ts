@@ -1,5 +1,6 @@
+import { printDryRun } from '@todoist/cli-core'
 import { getCommsClient } from '../../lib/api.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveConversationId } from '../../lib/refs.js'
 import { conversationLabel, type MuteOptions, parseMinutes } from './helpers.js'
 

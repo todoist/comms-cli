@@ -1,7 +1,8 @@
+import { printDryRun } from '@todoist/cli-core'
 import type { CreateChannelArgs } from '@todoist/comms-sdk'
 import { getCommsClient } from '../../lib/api.js'
 import type { MutationOptions } from '../../lib/options.js'
-import { formatJson, printDryRun } from '../../lib/output.js'
+import { formatJson } from '../../lib/output.js'
 import { resolveUserRefs } from '../../lib/refs.js'
 import {
     resolveChannelWorkspaceId,

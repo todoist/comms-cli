@@ -1,3 +1,4 @@
+import { requireConfirmation } from '@todoist/cli-core'
 import type { CommsApi, Thread } from '@todoist/comms-sdk'
 import chalk from 'chalk'
 import { getCommsClient, getWorkspaceGroups, getWorkspaceUsers } from '../../lib/api.js'
@@ -134,12 +135,11 @@ export async function runThreadReadStateMutation<Status extends { id: string }>(
     }
     mutation.validateRefs?.(rawRefs)
 
+    // One thread runs without --yes; a bulk run needs it. The dry-run and
+    // preview output stays per thread, so only the guard is shared.
     const needsConfirmation = rawRefs.length > 1 && !options.yes && !options.dryRun
-    if (options.json && needsConfirmation) {
-        throw new CliError(
-            'MISSING_YES_FLAG',
-            `--yes is required to execute bulk mark-${mutation.verb} in --json mode.`,
-        )
+    if (needsConfirmation) {
+        requireConfirmation(options, { command: `tdc thread mark-${mutation.verb}` })
     }
 
     const client = await getCommsClient()

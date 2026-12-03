@@ -1,4 +1,3 @@
-import { captureConsole } from '@todoist/cli-core/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BaseCliError } from './errors.js'
 import { isAccessible, resetGlobalArgs } from './global-args.js'
@@ -9,7 +8,6 @@ import {
     formatJson,
     formatNdjson,
     formatPaginatedJson,
-    printDryRun,
 } from './output.js'
 
 vi.mock('chalk')
@@ -48,56 +46,6 @@ describe('isAccessible', () => {
         process.argv = ['node', 'tdc', '--accessible']
         resetGlobalArgs()
         expect(isAccessible()).toBe(true)
-    })
-})
-
-describe('printDryRun', () => {
-    it('prints header, details, and footer', () => {
-        const logSpy = captureConsole('log')
-
-        printDryRun('delete thread', { Thread: 'My thread (500)' })
-
-        expect(logSpy).toHaveBeenNthCalledWith(1, '[dry-run] Would delete thread:')
-        expect(logSpy).toHaveBeenNthCalledWith(2, '  Thread: My thread (500)')
-        expect(logSpy).toHaveBeenNthCalledWith(3, 'Run without --dry-run to execute.')
-    })
-
-    it('skips undefined values', () => {
-        const logSpy = captureConsole('log')
-
-        printDryRun('mute thread', {
-            Thread: 'My thread (500)',
-            Notes: undefined,
-            Duration: '60 minutes',
-        })
-
-        const calls = logSpy.mock.calls.map((c) => c[0])
-        expect(calls).toContain('  Thread: My thread (500)')
-        expect(calls).toContain('  Duration: 60 minutes')
-        expect(calls.some((line) => String(line).includes('Notes'))).toBe(false)
-    })
-
-    it('indents continuation lines for multiline values', () => {
-        const logSpy = captureConsole('log')
-
-        printDryRun('update thread', {
-            Content: 'First line\nSecond line\nThird line',
-        })
-
-        expect(logSpy).toHaveBeenNthCalledWith(1, '[dry-run] Would update thread:')
-        expect(logSpy).toHaveBeenNthCalledWith(2, '  Content: First line')
-        expect(logSpy).toHaveBeenNthCalledWith(3, '    Second line')
-        expect(logSpy).toHaveBeenNthCalledWith(4, '    Third line')
-        expect(logSpy).toHaveBeenNthCalledWith(5, 'Run without --dry-run to execute.')
-    })
-
-    it('works without details', () => {
-        const logSpy = captureConsole('log')
-
-        printDryRun('clear away status')
-
-        expect(logSpy).toHaveBeenCalledWith('[dry-run] Would clear away status:')
-        expect(logSpy).toHaveBeenCalledWith('Run without --dry-run to execute.')
     })
 })
 

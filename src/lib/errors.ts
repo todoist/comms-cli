@@ -37,7 +37,6 @@ export type ErrorCode =
     | 'INVALID_URL'
     | 'INVALID_VALUE'
     | 'MISSING_CONTENT'
-    | 'MISSING_YES_FLAG'
     | 'UNKNOWN_KEY'
     | 'INVALID_NAME'
     | 'MISSING_USERS'
