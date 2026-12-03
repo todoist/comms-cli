@@ -133,7 +133,8 @@ describe('verify covers CI', () => {
     it('watches only paths that exist, so a rename cannot stop a step running locally', () => {
         const missing = VERIFY_STEPS.flatMap((step) =>
             (step.onlyWhenChanged ?? [])
-                .filter((path) => !existsSync(join(REPO_ROOT, path)))
+                // hook-wiring.test.ts checks .cursor/ holds no hooks file, so adding one runs the tests.
+                .filter((path) => path !== '.cursor/' && !existsSync(join(REPO_ROOT, path)))
                 .map((path) => `${step.name}: ${path}`),
         )
         expect(missing).toEqual([])

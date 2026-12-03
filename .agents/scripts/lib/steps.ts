@@ -36,6 +36,8 @@ export const VERIFY_STEPS: Step[] = [
             '.claude/',
             '.codex/',
             '.pi/',
+            // hook-wiring.test.ts checks that no Cursor hooks file appears.
+            '.cursor/',
             ...AGENT_DOCS,
             // The test helpers the write-tests skill names (instructions).
             'src/lib/__fixtures__/',
