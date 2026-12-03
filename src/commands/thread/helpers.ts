@@ -138,7 +138,7 @@ export async function runThreadReadStateMutation<Status extends { id: string }>(
     // One thread runs without --yes; a bulk run needs it. The dry-run and
     // preview output stays per thread, so only the guard is shared.
     const needsConfirmation = rawRefs.length > 1 && !options.yes && !options.dryRun
-    if (rawRefs.length > 1) {
+    if (needsConfirmation) {
         requireConfirmation(options, { command: `tdc thread mark-${mutation.verb}` })
     }
 

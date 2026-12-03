@@ -2099,6 +2099,7 @@ describe('thread done', () => {
 
         await program.parseAsync(['node', 'tdc', 'thread', 'done', '500', '--dry-run', '--json'])
 
+        expect(client.inbox.archiveThread).not.toHaveBeenCalled()
         expect(consoleSpy).toHaveBeenCalledTimes(1)
         expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
             status: 'preview',

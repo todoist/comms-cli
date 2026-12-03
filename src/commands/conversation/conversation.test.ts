@@ -1225,6 +1225,7 @@ describe('conversation done', () => {
             '--json',
         ])
 
+        expect(client.conversations.archiveConversation).not.toHaveBeenCalled()
         expect(consoleSpy).toHaveBeenCalledTimes(1)
         expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({
             status: 'preview',

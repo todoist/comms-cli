@@ -668,8 +668,11 @@ describe('channels delete', () => {
         apiMocks.getCommsClient.mockResolvedValue(client)
         const consoleSpy = captureConsole('log')
 
-        await runChannelCommand(['delete', 'Engineering'])
+        // A ref that differs from the channel's name, so the preview has to
+        // name the resolved channel rather than echo what was typed.
+        await runChannelCommand(['delete', 'eng'])
 
+        expect(refsMocks.resolveChannelRef).toHaveBeenCalledWith('eng', 1)
         expect(client.channels.deleteChannel).not.toHaveBeenCalled()
         expect(consoleSpy.mock.calls.map((c) => c[0])).toEqual([
             'Would delete: Engineering (id:CH500)',
@@ -731,7 +734,7 @@ describe('channels delete', () => {
         apiMocks.getCommsClient.mockResolvedValue(client)
         const consoleSpy = captureConsole('log')
 
-        await runChannelCommand(['delete', 'Engineering', '--dry-run', '--json'])
+        await runChannelCommand(['delete', 'eng', '--dry-run', '--json'])
 
         expect(client.channels.deleteChannel).not.toHaveBeenCalled()
         expect(consoleSpy).toHaveBeenCalledTimes(1)
