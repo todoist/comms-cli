@@ -49,11 +49,12 @@ The release workflow commits and pushes to `main` from GitHub Actions, and `npm 
 
 ## `npm run verify`
 
-One command, every check the pull-request workflows run (`lint.yml`, `test.yml`, `check-skill-sync.yml`): lint, format, both type checks, all tests, the build and the skill sync check. It takes about fifteen seconds, so it always checks the whole tree. Picking only the affected tests would save a few seconds and add a way to miss something.
+One command, every check the pull-request workflows run (`lint.yml`, `test.yml`, `check-skill-sync.yml`): lint, format, both type checks, the tests, the build and the skill sync check, plus the agent tooling's tests when the tooling changed. It takes about fifteen seconds, so it always checks the whole tree. Picking only the affected tests would save a few seconds and add a way to miss something.
 
 - **Before the checks** it stops if Node is older than `package.json` requires, or if `node_modules` does not match the lockfile, transitive dependencies included (npm's own record of what it installed, `node_modules/.package-lock.json`, against `package-lock.json`). Both make checks fail, or pass, for reasons unrelated to your change.
 - **Only docs changed** since the branch left `main`: it says there is nothing to check. The agent instructions (`AGENTS.md`, `CODEBASE.md`, `docs/agents.md`, `.agents/`) count as code, since a test checks every reference in them, and so does the generated `skills/comms-cli/SKILL.md`, which `npm run check:skill-sync` reads. Deleting or renaming a doc counts as code too, since the agent docs may name it; adding one after a pass means running verify again.
 - **Only CI files changed** (Renovate, `.github/` config other than workflows): it says no local check reads them. Every workflow counts as code, since a local test compares verify with the three above and checks no other workflow runs commands on pull requests.
+- **The agent tooling's tests** (`npm run test:agents`) run only when something they read changed since `main`: `.agents/`, their config, `package.json`, the lockfile, the workflows, `lefthook.yml`, the hook configs, the agent docs, and the test helpers the `write-tests` skill names. The list is the step's `onlyWhenChanged` in `.agents/scripts/lib/steps.ts`. Otherwise verify says it skipped them, and counts them as passed; CI runs them on every pull request. Without a `main` to compare with, they run.
 - **Order:** every check starts together, except the skill sync check, which imports from `dist/` and so waits for the build.
 - **`CI=true`** is set for the build, the tests and the skill sync check, as GitHub Actions sets it. Variables that change what the CLI does (`COMMS_API_TOKEN`, `COMMS_AS_URL`, `COMMS_BASE_URL`, `COMMS_INCLUDE_PRIVATE_CHANNELS`, `TWIST_AUTH_TOKEN`, `TWIST_BASE_URL`, `TDC_ACCESSIBLE`, `TDC_SPINNER`, `FORCE_COLOR`) are removed, with a note, since CI never sets them. A real token or server never reaches the tests.
 - **Output:** one line per step. A failing step prints the last 30 lines of its log and the log's path under `.tmp/agents/logs/`.
@@ -152,11 +153,11 @@ Your part: answer the decision questions, and read the evidence report, especial
 - `.agents/scripts/` holds scripts and their tests, next to the skills and review checks. It is not under `scripts/` because `scripts/` ships in the npm package.
 - Skills live in `.agents/skills/`, where Codex reads them. Claude Code reads them through the symlinks in `.claude/skills/`; a test keeps the two in step.
 - The tooling runs straight from TypeScript with Node's type stripping, so it only uses erasable syntax (`.agents/scripts/tsconfig.json` enforces this). `npm run type-check` covers it, and `npm run lint:check` lints it.
-- Tests run in `npm test` and CI. They copy the tools into throwaway git repositories and never touch your checkout. A test helper clears the variables git exports to hooks, since `npm test` itself runs inside `pre-push`.
+- Their tests run apart from the package's. `npm test` (`vitest.config.ts`) covers only what ships, and it is what `prepublishOnly` runs before a publish, so a slow or broken tooling test can't stop a release. `npm run test:agents` (`vitest.agents.config.ts`) runs the tooling's tests: CI runs it on every pull request, and `npm run verify` when something they read changed. They copy the tools into throwaway git repositories and never touch your checkout. A test helper clears the variables git exports to hooks, in case they run from one.
 
 ## Releases
 
-semantic-release publishes from `main` on every merge, and a pre-release from `next`. The squash-merged PR title decides whether anything ships: `feat:`, `fix:`, `perf:` and any breaking change (`!`) release; `chore:`, `ci:`, `docs:`, `test:` and `refactor:` do not. Changes to the agent tooling use `chore:` or `ci:`, so they never publish a new version. No path filter is needed.
+semantic-release publishes from `main` on every merge, and a pre-release from `next`. The squash-merged PR title decides whether anything ships: `feat:`, `fix:`, `perf:` and any breaking change (`!`) release; `chore:`, `ci:`, `docs:`, `test:` and `refactor:` do not. Changes to the agent tooling use `chore:` or `ci:`, so they never publish a new version. No path filter is needed. Publishing runs `npm test` first, which leaves out the agent tooling's tests.
 
 ## What fails open
 

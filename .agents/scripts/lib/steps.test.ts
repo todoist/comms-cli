@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -128,6 +128,15 @@ describe('verify covers CI', () => {
             const commands = (pkg.scripts[script ?? ''] ?? '').split('&&').map(normalize)
             expect({ script, commands }).toEqual({ script, commands: entry.steps.map(stepCommand) })
         }
+    })
+
+    it('watches only paths that exist, so a rename cannot stop a step running locally', () => {
+        const missing = VERIFY_STEPS.flatMap((step) =>
+            (step.onlyWhenChanged ?? [])
+                .filter((path) => !existsSync(join(REPO_ROOT, path)))
+                .map((path) => `${step.name}: ${path}`),
+        )
+        expect(missing).toEqual([])
     })
 
     it('names only steps that exist', () => {

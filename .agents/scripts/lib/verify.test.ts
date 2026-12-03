@@ -283,3 +283,40 @@ describe('what counts as a change', () => {
         expect(lines[0]).toBe('No changes since main; checking the tree anyway.')
     })
 })
+
+describe('a step that runs only when what it reads changed', () => {
+    const SKIPPED =
+        '- agents skipped: nothing it reads changed since main; CI runs it on every pull request'
+    // Fails if it runs, so a pass proves it was skipped.
+    const agents = { ...fail('agents'), onlyWhenChanged: ['.agents/', 'vitest.agents.config.ts'] }
+
+    it('is skipped, and says so, when nothing it reads changed', async () => {
+        repo.write('src/a.ts', 'export const a = 2\n')
+        expect(await verify([pass('lint'), agents])).toEqual({ ok: true, recorded: true })
+        expect(lines).toContain(SKIPPED)
+    })
+
+    it('runs when a path it reads changed', async () => {
+        repo.write('vitest.agents.config.ts', 'export default {}\n')
+        expect(await verify([pass('lint'), agents])).toEqual({ ok: false, recorded: false })
+        expect(lines.some((line) => line.startsWith('✗ agents (exit 3'))).toBe(true)
+    })
+
+    it('counts as passed, so the steps that wait on or follow it still run', async () => {
+        repo.write('src/a.ts', 'export const a = 2\n')
+        const result = await verify([
+            agents,
+            pass('tests', { waitFor: ['agents'] }),
+            pass('report', { after: 'agents' }),
+        ])
+        expect(result).toEqual({ ok: true, recorded: true })
+        expect(lines.some((line) => line.startsWith('✓ tests'))).toBe(true)
+        expect(lines.some((line) => line.startsWith('✓ report'))).toBe(true)
+    })
+
+    it('runs without a default branch, since there is nothing to compare with', async () => {
+        const result = await verify([agents], { base: null })
+        expect(result).toEqual({ ok: false, recorded: false })
+        expect(lines.some((line) => line.startsWith('✗ agents (exit 3'))).toBe(true)
+    })
+})

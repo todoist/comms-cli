@@ -38,12 +38,13 @@ Reviewers, Doistbot included, apply these to every change:
 ```bash
 npm run build          # Compile TypeScript to dist/ (uses tsconfig.build.json, excludes tests)
 npm run dev            # Watch mode compilation (uses tsconfig.build.json, excludes tests)
-npm test               # Run all tests (vitest)
+npm test               # Run the package's tests (vitest); publishing runs these
 npm run test:watch     # Run tests in watch mode
+npm run test:agents    # Run the agent tooling's tests (.agents/scripts), for changes to the agent tooling
 npm run type-check     # Type check src + tests (tsconfig.json) and the agent tooling (.agents/scripts)
 npm run lint           # Fix lint issues (oxlint) + format (oxfmt)
 npm run lint:check     # Check lint + formatting (for CI)
-npm run verify         # Every check CI runs (lint, format, types, tests, build, skill sync)
+npm run verify         # Every check CI runs (lint, format, types, tests, build, skill sync, agent tooling tests)
 ```
 
 The project uses two tsconfig files: `tsconfig.json` includes test files for type-checking, while `tsconfig.build.json` extends it and excludes colocated `*.test.ts` and `*.spec.ts` files (plus `src/__mocks__`) so test-only code is not compiled into `dist/`.

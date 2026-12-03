@@ -48,6 +48,7 @@ come from `@todoist/cli-core`.
 ├─ tsconfig.json          # Includes src + tests (type-check, IDE)
 ├─ tsconfig.build.json    # Excludes *.test.ts/.spec.ts, __mocks__, __fixtures__
 ├─ vitest.config.ts       # { globals, root: 'src', inlines @todoist/cli-core }
+├─ vitest.agents.config.ts # The agent tooling's tests (.agents/scripts/)
 ├─ .oxlintrc.json / .oxfmtrc.json
 ├─ lefthook.yml           # Git hooks: branch guard; pre-commit lint, format, types;
 │                         # pre-push tests
@@ -264,9 +265,11 @@ see a per-command `--user`).
 
 ## Testing
 
-- **Runner:** vitest. `npm test` (one-shot, including the agent tooling's tests
-  in `.agents/scripts/`), `npm run test:watch`. Single file:
-  `npx vitest run src/lib/refs.test.ts`.
+- **Runner:** vitest. `npm test` (one-shot, the package's tests; `prepublishOnly`
+  runs it), `npm run test:watch`. Single file:
+  `npx vitest run src/lib/refs.test.ts`. The agent tooling's tests in
+  `.agents/scripts/` run apart, with `npm run test:agents`
+  (`vitest.agents.config.ts`); see `docs/agents.md`.
 - **Location:** colocated `*.test.ts` next to the module under test.
 - **Fixtures:** `src/lib/__fixtures__/accounts.ts` (`ACCOUNT_ALAN` /
   `ACCOUNT_ELLIE`) — don't hand-build account objects. Manual npm-package mocks
