@@ -8,6 +8,7 @@ import { colors, DELETED_COMMENT_TEXT, deletedBadge, pinnedBadge } from '../../l
 import { assertChannelIsPublic } from '../../lib/public-channels.js'
 import type { ReadStateEntity } from '../../lib/read-state.js'
 import { partitionNotifyIds, resolveThreadId } from '../../lib/refs.js'
+import { fetchUnreadThreads } from '../../lib/threads.js'
 
 export function printSeparator(label: string): void {
     const totalWidth = 60
@@ -99,10 +100,8 @@ export const THREAD_READ_STATE: ReadStateEntity<Thread> = {
     },
     workspaceId: (thread) => thread.workspaceId,
     loadUnread: async (client, workspaceId) => {
-        const unread = await client.threads.getUnread(workspaceId)
-        return new Map(
-            unread.data.map((unreadThread) => [unreadThread.threadId, unreadThread.objIndex]),
-        )
+        const unread = await fetchUnreadThreads(client, workspaceId)
+        return new Map([...unread].map(([threadId, { objIndex }]) => [threadId, objIndex]))
     },
     label: threadLabel,
 }
