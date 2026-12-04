@@ -1,8 +1,9 @@
-import type { CommsApi } from '@todoist/comms-sdk'
+import type { CommsApi, Thread } from '@todoist/comms-sdk'
 import { CliError } from '../../lib/errors.js'
 import type { MutationOptions, StdinOptions } from '../../lib/options.js'
+import { runReadStateMutation } from '../../lib/read-state.js'
 import { resolveCommentId } from '../../lib/refs.js'
-import { runThreadReadStateMutation } from './helpers.js'
+import { THREAD_READ_STATE } from './helpers.js'
 
 export type MarkThreadUnreadOptions = MutationOptions & StdinOptions & { from?: string }
 
@@ -22,7 +23,7 @@ export async function markThreadUnread(
 ): Promise<void> {
     const from = options.from
 
-    await runThreadReadStateMutation<MarkUnreadStatus>(refs, options, {
+    await runReadStateMutation<Thread, MarkUnreadStatus>(THREAD_READ_STATE, refs, options, {
         verb: 'unread',
         validateRefs: (rawRefs) => {
             if (from !== undefined && rawRefs.length > 1) {
@@ -41,12 +42,12 @@ export async function markThreadUnread(
                 scope: from === undefined ? '' : ` from comment ${from}`,
                 // Already unread at or before the target: nothing to move.
                 isUnchanged: (state) =>
-                    state.lastReadObjIndex !== null && state.lastReadObjIndex <= target,
+                    state.unreadObjIndex !== null && state.unreadObjIndex <= target,
                 status: (state, outcome) => ({
                     id: threadId,
                     isRead: false,
                     lastReadObjIndex:
-                        outcome === 'unchanged' ? (state.lastReadObjIndex ?? target) : target,
+                        outcome === 'unchanged' ? (state.unreadObjIndex ?? target) : target,
                 }),
                 apply: async (client) => {
                     await client.threads.markUnread({ id: threadId, objIndex: target })

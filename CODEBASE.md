@@ -185,6 +185,10 @@ don't duplicate it here.
   `runSearch`, `printSearchResults`). See `docs/comms-search.md`.
 - **`threads.ts`** — `fetchUnreadThreads`, `unreadFlags`; **`public-channels.ts`** —
   public-channel id cache + `assertChannelIsPublic`.
+- **`read-state.ts`** — `runReadStateMutation`, the loop behind every `mark-read` /
+  `mark-unread` command (bulk refs, `--stdin`, `--yes`, `--dry-run`, `--json`
+  rows, the per-workspace unread lookup). An entity plugs in through
+  `ReadStateEntity` (`THREAD_READ_STATE` in `commands/thread/helpers.ts`).
 - **`spinner.ts`** — re-exports `LoadingSpinner`, `withSpinner`,
   `startEarlySpinner`, `stopEarlySpinner` from cli-core.
 - **`completion.ts`** — Commander tree-walker + `parseCompLine`, `getCompletions`,
