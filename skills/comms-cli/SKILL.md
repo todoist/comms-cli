@@ -89,6 +89,7 @@ tdc inbox --ids-only              # Output only thread IDs, one per line
 ```bash
 tdc thread <thread-ref>           # View thread (shorthand for view)
 tdc thread view <thread-ref>      # View thread with comments; pinned ones show "(pinned)", and --json has pinnedDate/pinnedBy (null when not pinned)
+                                  # Deleted comments stay in place, shown as "(deleted)"; in --json they have deleted: true and a "-" placeholder content
 tdc thread view <ref> --comment <id> # View a specific comment
 tdc thread view <url-with-/c/id>  # Comment ID extracted from URL
 tdc thread view <ref> --unread    # Show only unread comments

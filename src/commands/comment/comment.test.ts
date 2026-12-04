@@ -125,6 +125,33 @@ describe('comment view', () => {
         })
     })
 
+    it('marks a deleted comment instead of showing its placeholder content, and --json carries deleted and deletedBy', async () => {
+        const client = createClient()
+        // The API keeps a deleted comment, with "-" as its content.
+        const deleted = {
+            ...createCommentFixture('300'),
+            content: '-',
+            deleted: true,
+            deletedBy: 1,
+        }
+        client.comments.getComment.mockResolvedValue(deleted)
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const consoleSpy = captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'comment', 'view', '300'])
+        const lines = consoleSpy.mock.calls.map((call) => String(call[0]))
+        expect(lines[0]).toContain('(deleted)')
+        expect(lines).toContain('This comment was deleted.')
+        expect(lines).not.toContain('-')
+
+        consoleSpy.mockClear()
+        await createProgram().parseAsync(['node', 'tdc', 'comment', 'view', '300', '--json'])
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toMatchObject({
+            deleted: true,
+            deletedBy: 1,
+        })
+    })
+
     it('outputs JSON with --json', async () => {
         const client = createClient()
         apiMocks.getCommsClient.mockResolvedValue(client)

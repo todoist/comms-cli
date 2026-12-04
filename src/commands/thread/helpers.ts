@@ -8,7 +8,14 @@ import { isAccessible } from '../../lib/global-args.js'
 import { readStdinLines } from '../../lib/input.js'
 import { renderMarkdown } from '../../lib/markdown.js'
 import type { MutationOptions, StdinOptions } from '../../lib/options.js'
-import { colors, formatJson, pinnedBadge, pluralize } from '../../lib/output.js'
+import {
+    colors,
+    DELETED_COMMENT_TEXT,
+    deletedBadge,
+    formatJson,
+    pinnedBadge,
+    pluralize,
+} from '../../lib/output.js'
 import { assertChannelIsPublic } from '../../lib/public-channels.js'
 import { partitionNotifyIds, resolveThreadId } from '../../lib/refs.js'
 
@@ -33,6 +40,7 @@ export interface CommentLike {
     posted: Date
     content: string
     pinnedDate?: Date | null
+    deleted?: boolean | null
 }
 
 export async function printComment(
@@ -43,9 +51,13 @@ export async function printComment(
     const author = colors.author(userMap.get(comment.creator) || `user:${comment.creator}`)
     const time = colors.timestamp(formatRelativeDate(comment.posted))
     console.log(
-        `${author}  ${time}${pinnedBadge(comment.pinnedDate)}  ${colors.timestamp(`id:${comment.id}`)}`,
+        `${author}  ${time}${pinnedBadge(comment.pinnedDate)}${deletedBadge(comment.deleted)}  ${colors.timestamp(`id:${comment.id}`)}`,
     )
-    console.log(raw ? comment.content : await renderMarkdown(comment.content))
+    if (comment.deleted) {
+        console.log(chalk.dim(DELETED_COMMENT_TEXT))
+    } else {
+        console.log(raw ? comment.content : await renderMarkdown(comment.content))
+    }
     console.log('')
 }
 
