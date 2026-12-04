@@ -299,6 +299,22 @@ Options:
 - `--dry-run` - Show what would happen without executing
 - `--json` - One `{ id, isRead }` row per conversation
 
+#### `tdc conversation mark-unread [conversation-refs...]`
+
+Mark conversations unread for the current user. By default this marks the latest message unread, as "Mark unread" on a conversation does in the Comms app; `--from` marks unread from an earlier message onward. Conversations already unread from that message or an earlier one are reported and left alone.
+
+Arguments:
+
+- `conversation-refs` - Conversation IDs or Comms URLs
+
+Options:
+
+- `--from <message-ref>` - Mark unread from this message onward (single conversation only)
+- `--yes` - Confirm a bulk run (required to execute more than one conversation)
+- `--stdin` - Read conversation refs from stdin, one per line (`#` lines are skipped)
+- `--dry-run` - Show what would happen without executing
+- `--json` - One `{ id, isRead, lastReadObjIndex }` row per conversation, where `lastReadObjIndex` is the last message still read (`-1` when every message is unread)
+
 ---
 
 ### Conversation Message Commands
