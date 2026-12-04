@@ -18,7 +18,7 @@ export async function markThreadRead(
         verb: 'read',
         plan: async (_client, threadId) => ({
             scope: '',
-            isUnchanged: (state) => state.lastReadObjIndex === null,
+            isUnchanged: (state) => state.unreadObjIndex === null,
             status: () => ({ id: threadId, isRead: true }),
             apply: async (client, state) => {
                 await client.threads.markRead({

@@ -30,11 +30,11 @@ export type ReadStateEntity<Item> = {
 export type ReadState<Item> = {
     item: Item
     /**
-     * Object index of the last comment or message the user has read, or `null`
-     * when the item is fully read (absent from the workspace's unread list).
-     * `-1` means nothing has been read.
+     * The item's `objIndex` in the workspace's unread list, or `null` when it is
+     * fully read (absent from the list). What the index points at is the
+     * entity's own: each entity's commands read it.
      */
-    lastReadObjIndex: number | null
+    unreadObjIndex: number | null
 }
 
 export type ReadStatePlan<Item, Status> = {
@@ -43,7 +43,7 @@ export type ReadStatePlan<Item, Status> = {
     isUnchanged(state: ReadState<Item>): boolean
     /** JSON row; `outcome` is `'unchanged'` when nothing needs to move. */
     status(state: ReadState<Item>, outcome: 'planned' | 'unchanged'): Status
-    /** Performs the mutation and returns the item's new `lastReadObjIndex`. */
+    /** Performs the mutation and returns the item's new `unreadObjIndex`. */
     apply(client: CommsApi, state: ReadState<Item>): Promise<number | null>
 }
 
@@ -114,12 +114,12 @@ export async function runReadStateMutation<
             continue
         }
 
-        const lastReadObjIndex = await plan.apply(client, state)
+        const unreadObjIndex = await plan.apply(client, state)
         const unreadById = unreadCache.get(entity.workspaceId(state.item))
-        if (lastReadObjIndex === null) {
+        if (unreadObjIndex === null) {
             unreadById?.delete(id)
         } else {
-            unreadById?.set(id, lastReadObjIndex)
+            unreadById?.set(id, unreadObjIndex)
         }
 
         jsonStatuses.push(plan.status(state, 'planned'))
@@ -157,7 +157,7 @@ async function collectRefs(refs: string[], options: StdinOptions): Promise<strin
 
 /**
  * Loads an item and its unread position. `unreadCache` maps a workspace id to
- * its unread items (id -> last read `objIndex`) so bulk runs fetch the unread
+ * its unread items (id -> unread `objIndex`) so bulk runs fetch the unread
  * list once per workspace.
  */
 async function loadReadState<Item extends { id: string }>(
@@ -175,7 +175,7 @@ async function loadReadState<Item extends { id: string }>(
         unreadCache.set(workspaceId, unreadById)
     }
 
-    return { item, lastReadObjIndex: unreadById.get(item.id) ?? null }
+    return { item, unreadObjIndex: unreadById.get(item.id) ?? null }
 }
 
 function capitalize(word: string): string {

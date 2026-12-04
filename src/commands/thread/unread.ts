@@ -42,12 +42,12 @@ export async function markThreadUnread(
                 scope: from === undefined ? '' : ` from comment ${from}`,
                 // Already unread at or before the target: nothing to move.
                 isUnchanged: (state) =>
-                    state.lastReadObjIndex !== null && state.lastReadObjIndex <= target,
+                    state.unreadObjIndex !== null && state.unreadObjIndex <= target,
                 status: (state, outcome) => ({
                     id: threadId,
                     isRead: false,
                     lastReadObjIndex:
-                        outcome === 'unchanged' ? (state.lastReadObjIndex ?? target) : target,
+                        outcome === 'unchanged' ? (state.unreadObjIndex ?? target) : target,
                 }),
                 apply: async (client) => {
                     await client.threads.markUnread({ id: threadId, objIndex: target })
