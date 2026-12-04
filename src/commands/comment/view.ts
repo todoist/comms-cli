@@ -1,8 +1,17 @@
+import chalk from 'chalk'
 import { getCommsClient } from '../../lib/api.js'
 import { formatRelativeDate } from '../../lib/dates.js'
 import { renderMarkdown } from '../../lib/markdown.js'
 import type { ViewOptions } from '../../lib/options.js'
-import { colors, formatJson, formatNdjson, pinnedBadge } from '../../lib/output.js'
+import {
+    clearDeletedContent,
+    colors,
+    DELETED_COMMENT_TEXT,
+    deletedBadge,
+    formatJson,
+    formatNdjson,
+    pinnedBadge,
+} from '../../lib/output.js'
 import { resolveCommentId } from '../../lib/refs.js'
 
 export async function viewComment(ref: string, options: ViewOptions): Promise<void> {
@@ -17,13 +26,13 @@ export async function viewComment(ref: string, options: ViewOptions): Promise<vo
     const creatorName = userResponse.fullName
 
     if (options.json) {
-        const output = { ...comment, creatorName }
+        const output = { ...clearDeletedContent(comment), creatorName }
         console.log(formatJson(output, options.full ? undefined : 'comment', options.full))
         return
     }
 
     if (options.ndjson) {
-        const output = { ...comment, creatorName }
+        const output = { ...clearDeletedContent(comment), creatorName }
         console.log(formatNdjson([output], options.full ? undefined : 'comment', options.full))
         return
     }
@@ -31,8 +40,12 @@ export async function viewComment(ref: string, options: ViewOptions): Promise<vo
     const author = colors.author(creatorName)
     const time = colors.timestamp(formatRelativeDate(comment.posted))
     console.log(
-        `${author}  ${time}${pinnedBadge(comment.pinnedDate)}  ${colors.timestamp(`id:${comment.id}`)}`,
+        `${author}  ${time}${pinnedBadge(comment.pinnedDate)}${deletedBadge(comment.deleted)}  ${colors.timestamp(`id:${comment.id}`)}`,
     )
-    console.log(options.raw ? comment.content : await renderMarkdown(comment.content))
+    if (comment.deleted) {
+        console.log(chalk.dim(DELETED_COMMENT_TEXT))
+    } else {
+        console.log(options.raw ? comment.content : await renderMarkdown(comment.content))
+    }
     console.log('')
 }

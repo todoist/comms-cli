@@ -2935,6 +2935,76 @@ describe('thread --stdin', () => {
     })
 })
 
+describe('thread view with a deleted comment', () => {
+    beforeEach(() => {
+        clearWorkspaceUserCache()
+        vi.clearAllMocks()
+        configMocks.getConfig.mockResolvedValue({})
+        groupsMock.getWorkspaceGroups.mockResolvedValue([])
+        groupsMock.getWorkspaceUsers.mockResolvedValue([])
+    })
+
+    it('marks the deleted comment in place, and --json drops its placeholder content', async () => {
+        // The API keeps a deleted comment in the thread, with "-" as its content.
+        const deleted = { ...createComment(1, 1), content: '-', deleted: true, deletedBy: 2 }
+        const live = { ...createComment(2, 2), deleted: false }
+        const client = createClient({
+            comments: [deleted, live],
+            users: { 2: { id: 2, fullName: 'Bob' } },
+        })
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const consoleSpy = captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'thread', 'view', '500'])
+
+        const lines = consoleSpy.mock.calls.map((call) => String(call[0]))
+        const deletedHeaders = lines.filter((line) => line.includes('(deleted)'))
+        expect(deletedHeaders).toHaveLength(1)
+        expect(deletedHeaders[0]).toContain('id:1')
+        expect(lines).toContain('This comment was deleted.')
+        expect(lines).not.toContain('-')
+        expect(lines).toContain('Comment 2')
+
+        consoleSpy.mockClear()
+        await createProgram().parseAsync(['node', 'tdc', 'thread', 'view', '500', '--json'])
+
+        const { comments } = JSON.parse(consoleSpy.mock.calls[0][0])
+        expect(
+            comments.map((c: { id: string; content: string | null; deleted: boolean }) => [
+                c.id,
+                c.content,
+                c.deleted,
+            ]),
+        ).toEqual([
+            ['1', null, true],
+            ['2', 'Comment 2', false],
+        ])
+
+        consoleSpy.mockClear()
+        await createProgram().parseAsync(['node', 'tdc', 'thread', 'view', '500', '--ndjson'])
+        const ndjsonComment = consoleSpy.mock.calls
+            .map((call) => JSON.parse(String(call[0])))
+            .find((line) => line.id === '1')
+        expect(ndjsonComment).toMatchObject({ type: 'comment', content: null, deleted: true })
+
+        consoleSpy.mockClear()
+        await createProgram().parseAsync([
+            'node',
+            'tdc',
+            'thread',
+            'view',
+            '500',
+            '--comment',
+            '1',
+            '--json',
+        ])
+        expect(JSON.parse(consoleSpy.mock.calls[0][0])).toMatchObject({
+            content: null,
+            deleted: true,
+        })
+    })
+})
+
 describe('thread view --pinned', () => {
     beforeEach(() => {
         clearWorkspaceUserCache()

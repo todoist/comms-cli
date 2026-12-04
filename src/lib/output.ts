@@ -25,6 +25,26 @@ export function pinnedBadge(pinnedDate: Date | null | undefined): string {
     return pinnedDate ? chalk.dim(' (pinned)') : ''
 }
 
+/**
+ * Marks a deleted comment in human output. The API keeps deleted comments in place with
+ * "-" as their content, so they also need {@link DELETED_COMMENT_TEXT} instead of the body.
+ */
+export function deletedBadge(deleted: boolean | null | undefined): string {
+    return deleted ? chalk.dim(' (deleted)') : ''
+}
+
+export const DELETED_COMMENT_TEXT = 'This comment was deleted.'
+
+/**
+ * Nulls the content of a deleted comment for JSON output. The API sends "-" as a
+ * placeholder, which reads like real text; null says there is no content left.
+ */
+export function clearDeletedContent<T extends { content: string; deleted?: boolean | null }>(
+    comment: T,
+): Omit<T, 'content'> & { content: string | null } {
+    return comment.deleted ? { ...comment, content: null } : comment
+}
+
 const THREAD_ESSENTIAL_FIELDS = [
     'id',
     'title',
@@ -51,6 +71,8 @@ const COMMENT_ESSENTIAL_FIELDS = [
     'reactions',
     'pinnedDate',
     'pinnedBy',
+    'deleted',
+    'deletedBy',
 ] as const
 
 const CONVERSATION_ESSENTIAL_FIELDS = [
