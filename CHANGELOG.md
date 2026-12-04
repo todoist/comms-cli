@@ -1,3 +1,9 @@
+## [6.1.1](https://github.com/todoist/comms-cli/compare/v6.1.0...v6.1.1) (2026-12-04)
+
+### Bug Fixes
+
+- **msg:** mark deleted conversation messages instead of showing them as live ([#151](https://github.com/todoist/comms-cli/issues/151)) ([84056f3](https://github.com/todoist/comms-cli/commit/84056f3420d96d606fd58d56b1cc4a31c1f30177))
+
 ## [6.1.0](https://github.com/todoist/comms-cli/compare/v6.0.1...v6.1.0) (2026-12-04)
 
 ### Features
