@@ -4,6 +4,7 @@ import { collect } from '../../lib/options.js'
 import { markConversationDone, markConversationUndone } from './archive.js'
 import { listConversations } from './list.js'
 import { markConversationRead } from './mark-read.js'
+import { markConversationUnread } from './mark-unread.js'
 import { muteConversation } from './mute.js'
 import { replyToConversation } from './reply.js'
 import { unmuteConversation } from './unmute.js'
@@ -203,6 +204,34 @@ Examples:
                 return
             }
             return markConversationRead(refs, options)
+        })
+
+    const markUnreadCmd = conversation
+        .command('mark-unread [conversation-refs...]')
+        .description('Mark a conversation unread for the current user; inverse of mark-read')
+        .option(
+            '--from <message-ref>',
+            'Mark unread from this message onward (single conversation only; default: its latest message)',
+        )
+        .option('--yes', 'Skip confirmation for bulk operations')
+        .option('--stdin', 'Read conversation refs from stdin, one per line')
+        .option('--dry-run', 'Show what would happen without executing')
+        .option('--json', 'Output result as JSON')
+        .addHelpText(
+            'after',
+            `
+Examples:
+  tdc conversation mark-unread id:CbV8n2Kp4Qx6Rz9Lm3Va
+  tdc conversation mark-unread id:CbV8n2Kp4Qx6Rz9Lm3Va --from id:CbM8n2Kp4Qx6Rz9Lm3Va
+  tdc conversation mark-unread id:CbV8n2Kp4Qx6Rz9Lm3Va id:CbV9m4Qr7Vz2Nx8Lp5Sa --yes
+  printf "id:CbV8n2Kp4Qx6Rz9Lm3Va\\nid:CbV9m4Qr7Vz2Nx8Lp5Sa\\n" | tdc conversation mark-unread --stdin --yes`,
+        )
+        .action((refs, options) => {
+            if (refs.length === 0 && !options.stdin) {
+                markUnreadCmd.help()
+                return
+            }
+            return markConversationUnread(refs, options)
         })
 
     conversation

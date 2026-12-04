@@ -210,6 +210,8 @@ tdc conversation reply <ref> "content" --file ./a.png  # Attach a file (repeatab
 tdc conversation reply <ref> "content" --no-mark-read  # Reply but leave the conversation unread (a reply marks it read by default)
 tdc conversation mark-read <ref>               # Mark a conversation read
 tdc conversation mark-read <ref> <ref> --yes   # Mark multiple conversations read
+tdc conversation mark-unread <ref>             # Mark a conversation's latest message unread, as the Comms app does
+tdc conversation mark-unread <ref> --from <message-ref>  # Mark unread from a message onward
 tdc conversation done <ref>                    # Preview conversation archive (requires --yes to execute)
 tdc conversation done <ref> --yes              # Archive conversation
 tdc conversation done <ref> --yes --json       # Archive and return status as JSON
@@ -482,7 +484,7 @@ Mutating commands accept \`--dry-run\` to preview the operation without making t
 Run without --dry-run to execute.
 \`\`\`
 
-Destructive commands (\`channel delete\`, \`comment delete\`, \`msg delete\`, \`groups delete\`, \`thread delete\`, \`thread done\`/\`undone\`, \`conversation done\`/\`undone\`, bulk \`thread mark-read\`/\`mark-unread\` and bulk \`conversation mark-read\`) only preview without \`--yes\`: they print \`Would …\` and \`Use --yes to confirm.\` and change nothing. Under \`--json\`, a missing \`--yes\` (without \`--dry-run\`) fails with \`CONFIRMATION_REQUIRED\` ("Pass --yes to execute <command>, or --dry-run to preview it.") before any API call, so a script never reads a preview as the result. \`--dry-run --json\` prints one \`{ "status": "preview", "command", "messages" }\` object instead of the text preview; bulk \`mark-read\`/\`mark-unread\` keep their per-thread or per-conversation rows with \`dryRun: true\`.
+Destructive commands (\`channel delete\`, \`comment delete\`, \`msg delete\`, \`groups delete\`, \`thread delete\`, \`thread done\`/\`undone\`, \`conversation done\`/\`undone\`, and bulk \`mark-read\`/\`mark-unread\` on threads and conversations) only preview without \`--yes\`: they print \`Would …\` and \`Use --yes to confirm.\` and change nothing. Under \`--json\`, a missing \`--yes\` (without \`--dry-run\`) fails with \`CONFIRMATION_REQUIRED\` ("Pass --yes to execute <command>, or --dry-run to preview it.") before any API call, so a script never reads a preview as the result. \`--dry-run --json\` prints one \`{ "status": "preview", "command", "messages" }\` object instead of the text preview; bulk \`mark-read\`/\`mark-unread\` keep their per-thread or per-conversation rows with \`dryRun: true\`.
 
 ## Reference System
 
@@ -503,7 +505,7 @@ echo "Quick reply" | tdc conversation reply <ref> --stdin
 
 If neither a content argument nor \`--stdin\` is given, the CLI opens \`$EDITOR\` for interactive input. In non-TTY environments (e.g. when called by an agent or in a pipeline), the editor is automatically skipped and the command fails fast with an actionable error message. Use \`--non-interactive\` to force this behavior even in a TTY, or \`--interactive\` to override auto-detection.
 
-\`tdc thread mark-read\`, \`tdc thread mark-unread\` and \`tdc conversation mark-read\` read their refs from stdin with \`--stdin\`, one per line (\`#\` lines are skipped), added to any refs passed as arguments:
+\`tdc thread mark-read\`, \`tdc thread mark-unread\`, \`tdc conversation mark-read\` and \`tdc conversation mark-unread\` read their refs from stdin with \`--stdin\`, one per line (\`#\` lines are skipped), added to any refs passed as arguments:
 
 \`\`\`bash
 printf "id:CbT8n2Kp4Qx6Rz9Lm3Va\\nid:CbT9m4Qr7Vz2Nx8Lp5Sa\\n" | tdc thread mark-read --stdin --yes

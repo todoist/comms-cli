@@ -20,6 +20,7 @@ const apiMocks = vi.hoisted(() => ({
 
 const refsMocks = vi.hoisted(() => ({
     resolveConversationId: vi.fn((ref: string) => ref),
+    resolveMessageId: vi.fn((ref: string) => ref),
     resolveWorkspaceRef: vi.fn(),
     resolveUserRefs: vi.fn(),
 }))
@@ -92,12 +93,14 @@ function createClient({
     messagesByConversation = {},
     pinnedByConversation = {},
     users = {},
+    messagesById = {},
 }: {
     activeConversations?: TestConversation[]
     archivedConversations?: TestConversation[]
     messagesByConversation?: Record<string, Array<Record<string, unknown>>>
     pinnedByConversation?: Record<string, Array<Record<string, unknown>>>
     users?: Record<number, { id: number; fullName: string }>
+    messagesById?: Record<string, { id: string; conversationId: string; objIndex: number }>
 }) {
     const conversationsById = new Map(
         [...activeConversations, ...archivedConversations].map((conversation) => [
@@ -130,8 +133,12 @@ function createClient({
             markRead: vi.fn(async (_args: { id: string; messageId: string }) => ({
                 status: 'ok',
             })),
+            markUnread: vi.fn(async (_args: { id: string; objIndex: number }) => ({
+                status: 'ok',
+            })),
         },
         conversationMessages: {
+            getMessage: vi.fn(async (id: string) => messagesById[id]),
             getPinnedMessages: vi.fn(
                 async (conversationId: string) => pinnedByConversation[conversationId] ?? [],
             ),
@@ -2113,5 +2120,201 @@ describe('conversation mark-read', () => {
             { id: '42', isRead: true },
             { id: '43', isRead: true },
         ])
+    })
+})
+
+describe('conversation mark-unread', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    // Conversation 42 runs to message index 7; M5 is its message at index 5, M9 belongs elsewhere.
+    function setupMarkUnread(unread: Array<{ conversationId: string; objIndex: number }> = []) {
+        const client = createClient({
+            activeConversations: [
+                { ...createConversation(42, [1, 2], '2026-03-08T10:00:00.000Z'), lastObjIndex: 7 },
+                { ...createConversation(43, [1, 3], '2026-03-08T11:00:00.000Z'), lastObjIndex: 2 },
+            ],
+            messagesById: {
+                M5: { id: 'M5', conversationId: '42', objIndex: 5 },
+                M9: { id: 'M9', conversationId: '99', objIndex: 9 },
+            },
+        })
+        client.conversations.getUnread.mockResolvedValue({
+            data: unread.map((entry) => ({ ...entry, directMention: false })),
+            version: 1,
+        })
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        return { client, program: createProgram() }
+    }
+
+    it('marks the latest message unread by default, as the Comms app does', async () => {
+        const { client, program } = setupMarkUnread()
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-unread', '42'])
+
+        expect(client.conversations.markUnread).toHaveBeenCalledWith({ id: '42', objIndex: 7 })
+        expect(logSpy).toHaveBeenCalledWith(
+            'Conversation 42 marked unread from its latest message.',
+        )
+    })
+
+    it('marks unread from the message given with --from', async () => {
+        const { client, program } = setupMarkUnread()
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'mark-unread',
+            '42',
+            '--from',
+            'M5',
+        ])
+
+        expect(client.conversationMessages.getMessage).toHaveBeenCalledWith('M5')
+        expect(client.conversations.markUnread).toHaveBeenCalledWith({ id: '42', objIndex: 5 })
+        expect(logSpy).toHaveBeenCalledWith('Conversation 42 marked unread from message M5.')
+    })
+
+    it('reports the last message still read in --json', async () => {
+        const { program } = setupMarkUnread()
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'mark-unread',
+            '42',
+            '--from',
+            'M5',
+            '--json',
+        ])
+
+        expect(JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]))).toEqual([
+            { id: '42', isRead: false, lastReadObjIndex: 4 },
+        ])
+    })
+
+    it('leaves a conversation already unread from an earlier message unchanged', async () => {
+        const { client, program } = setupMarkUnread([{ conversationId: '42', objIndex: 3 }])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'mark-unread',
+            '42',
+            '--from',
+            'M5',
+            '--json',
+        ])
+
+        expect(client.conversations.markUnread).not.toHaveBeenCalled()
+        expect(JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]))).toEqual([
+            { id: '42', isRead: false, lastReadObjIndex: 2 },
+        ])
+    })
+
+    it('says so when the latest message is already unread', async () => {
+        const { client, program } = setupMarkUnread([{ conversationId: '42', objIndex: 7 }])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-unread', '42'])
+
+        expect(client.conversations.markUnread).not.toHaveBeenCalled()
+        expect(logSpy).toHaveBeenCalledWith(
+            'Conversation 42 is already unread from its latest message.',
+        )
+    })
+
+    it('moves the marker back when it sits after the --from message', async () => {
+        const { client, program } = setupMarkUnread([{ conversationId: '42', objIndex: 6 }])
+        captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'mark-unread',
+            '42',
+            '--from',
+            'M5',
+        ])
+
+        expect(client.conversations.markUnread).toHaveBeenCalledWith({ id: '42', objIndex: 5 })
+    })
+
+    it('refuses --from with more than one conversation', async () => {
+        const { client, program } = setupMarkUnread()
+
+        await expect(
+            program.parseAsync([
+                'node',
+                'tdc',
+                'conversation',
+                'mark-unread',
+                '42',
+                '43',
+                '--from',
+                'M5',
+                '--yes',
+            ]),
+        ).rejects.toMatchObject({
+            code: 'CONFLICTING_OPTIONS',
+            message:
+                '--from applies to a single conversation; pass one conversation ref when using it.',
+        })
+        expect(client.conversations.markUnread).not.toHaveBeenCalled()
+    })
+
+    it('refuses a --from message from another conversation', async () => {
+        const { client, program } = setupMarkUnread()
+
+        await expect(
+            program.parseAsync([
+                'node',
+                'tdc',
+                'conversation',
+                'mark-unread',
+                '42',
+                '--from',
+                'M9',
+            ]),
+        ).rejects.toMatchObject({
+            code: 'INVALID_REF',
+            message: 'Message M9 belongs to conversation 99, not 42.',
+        })
+        expect(client.conversations.markUnread).not.toHaveBeenCalled()
+    })
+
+    it('previews several conversations without --yes and marks them with it', async () => {
+        const { client, program } = setupMarkUnread()
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-unread', '42', '43'])
+
+        expect(client.conversations.markUnread).not.toHaveBeenCalled()
+        expect(logSpy).toHaveBeenCalledWith(
+            'Would mark unread conversation 42 from its latest message.',
+        )
+        expect(logSpy).toHaveBeenCalledWith('Use --yes to confirm.')
+
+        await createProgram().parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'mark-unread',
+            '42',
+            '43',
+            '--yes',
+        ])
+
+        expect(client.conversations.markUnread).toHaveBeenCalledWith({ id: '42', objIndex: 7 })
+        expect(client.conversations.markUnread).toHaveBeenCalledWith({ id: '43', objIndex: 2 })
     })
 })
