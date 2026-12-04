@@ -1889,7 +1889,7 @@ describe('conversation view --pinned', () => {
 })
 
 // Comms never moves the poster's own read position when they post, so a reply to an unread
-// conversation left it unread, with no command to clear it.
+// conversation left it unread until a separate mark-read.
 describe('conversation reply marks the conversation read', () => {
     beforeEach(() => {
         vi.clearAllMocks()
@@ -1969,7 +1969,135 @@ describe('conversation reply marks the conversation read', () => {
 
         expect(logSpy).toHaveBeenCalledWith('Message sent: https://comms.todoist.com/a/1/msg/999')
         expect(errorSpy).toHaveBeenCalledWith(
-            'Warning: sent the message but failed to mark the conversation read (Service unavailable).',
+            'Warning: sent the message but failed to mark the conversation read (Service unavailable). Run `tdc conversation mark-read id:42` to mark it read.',
         )
+    })
+})
+
+describe('conversation mark-read', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    function setupMarkRead(unreadIds: string[]) {
+        const client = createClient({
+            activeConversations: [
+                { ...createConversation(42, [1, 2], '2026-03-08T10:00:00.000Z'), lastObjIndex: 7 },
+                {
+                    ...createConversation(43, [1, 2, 3], '2026-03-08T11:00:00.000Z'),
+                    title: 'Design sync',
+                    lastObjIndex: 4,
+                },
+            ],
+        })
+        client.conversations.getUnread.mockResolvedValue({
+            data: unreadIds.map((conversationId) => ({
+                conversationId,
+                objIndex: 1,
+                directMention: false,
+            })),
+            version: 1,
+        })
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        return { client, program: createProgram() }
+    }
+
+    it('marks one unread conversation read through its latest message, without --yes', async () => {
+        const { client, program } = setupMarkRead(['42'])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-read', '42'])
+
+        expect(client.conversations.getUnread).toHaveBeenCalledWith(1)
+        expect(client.conversations.markRead).toHaveBeenCalledWith({ id: '42', objIndex: 7 })
+        expect(logSpy).toHaveBeenCalledWith('Conversation 42 marked read.')
+    })
+
+    it('names a titled conversation by its title', async () => {
+        const { program } = setupMarkRead(['43'])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-read', '43'])
+
+        expect(logSpy).toHaveBeenCalledWith('Conversation Design sync (43) marked read.')
+    })
+
+    it('leaves a conversation that is already read unchanged', async () => {
+        const { client, program } = setupMarkRead([])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-read', '42'])
+
+        expect(client.conversations.markRead).not.toHaveBeenCalled()
+        expect(logSpy).toHaveBeenCalledWith('Conversation 42 is already read.')
+    })
+
+    it('shows what it would do on a dry run', async () => {
+        const { client, program } = setupMarkRead(['42'])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-read', '42', '--dry-run'])
+
+        expect(client.conversations.markRead).not.toHaveBeenCalled()
+        expect(logSpy).toHaveBeenCalledWith('Dry run: would mark read conversation 42.')
+    })
+
+    it('previews several conversations without --yes', async () => {
+        const { client, program } = setupMarkRead(['42', '43'])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-read', '42', '43'])
+
+        expect(client.conversations.markRead).not.toHaveBeenCalled()
+        expect(logSpy).toHaveBeenCalledWith('Would mark read conversation 42.')
+        expect(logSpy).toHaveBeenCalledWith('Would mark read conversation Design sync (43).')
+        expect(logSpy).toHaveBeenCalledWith('Use --yes to confirm.')
+    })
+
+    it('marks several conversations read with --yes, fetching the unread list once', async () => {
+        const { client, program } = setupMarkRead(['42'])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-read', '42', '43', '--yes'])
+
+        expect(client.conversations.getUnread).toHaveBeenCalledTimes(1)
+        expect(client.conversations.markRead).toHaveBeenCalledTimes(1)
+        expect(client.conversations.markRead).toHaveBeenCalledWith({ id: '42', objIndex: 7 })
+        expect(logSpy).toHaveBeenCalledWith('Conversation Design sync (43) is already read.')
+        expect(logSpy).toHaveBeenCalledWith(
+            'Summary: 1 changed conversation, 1 unchanged conversation',
+        )
+    })
+
+    it('reads conversation refs from stdin with --stdin', async () => {
+        const { client, program } = setupMarkRead(['42', '43'])
+        captureConsole('log')
+        mockStdin('42\n# skipped\n43\n')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-read', '--stdin', '--yes'])
+
+        expect(client.conversations.markRead).toHaveBeenCalledWith({ id: '42', objIndex: 7 })
+        expect(client.conversations.markRead).toHaveBeenCalledWith({ id: '43', objIndex: 4 })
+    })
+
+    it('prints a row per conversation with --json', async () => {
+        const { program } = setupMarkRead(['42'])
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'mark-read',
+            '42',
+            '43',
+            '--yes',
+            '--json',
+        ])
+
+        expect(JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]))).toEqual([
+            { id: '42', isRead: true },
+            { id: '43', isRead: true },
+        ])
     })
 })

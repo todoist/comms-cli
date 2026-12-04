@@ -3,6 +3,7 @@ import { withCaseInsensitiveChoices } from '../../lib/completion.js'
 import { collect } from '../../lib/options.js'
 import { markConversationDone, markConversationUndone } from './archive.js'
 import { listConversations } from './list.js'
+import { markConversationRead } from './mark-read.js'
 import { muteConversation } from './mute.js'
 import { replyToConversation } from './reply.js'
 import { unmuteConversation } from './unmute.js'
@@ -180,6 +181,29 @@ Examples:
   tdc conversation undone id:CbV8n2Kp4Qx6Rz9Lm3Va --dry-run`,
         )
         .action(markConversationUndone)
+
+    const markReadCmd = conversation
+        .command('mark-read [conversation-refs...]')
+        .description('Mark a conversation read for the current user')
+        .option('--yes', 'Skip confirmation for bulk operations')
+        .option('--stdin', 'Read conversation refs from stdin, one per line')
+        .option('--dry-run', 'Show what would happen without executing')
+        .option('--json', 'Output result as JSON')
+        .addHelpText(
+            'after',
+            `
+Examples:
+  tdc conversation mark-read id:CbV8n2Kp4Qx6Rz9Lm3Va
+  tdc conversation mark-read id:CbV8n2Kp4Qx6Rz9Lm3Va id:CbV9m4Qr7Vz2Nx8Lp5Sa --yes
+  printf "id:CbV8n2Kp4Qx6Rz9Lm3Va\\nid:CbV9m4Qr7Vz2Nx8Lp5Sa\\n" | tdc conversation mark-read --stdin --yes`,
+        )
+        .action((refs, options) => {
+            if (refs.length === 0 && !options.stdin) {
+                markReadCmd.help()
+                return
+            }
+            return markConversationRead(refs, options)
+        })
 
     conversation
         .command('mute <conversation-ref>')
