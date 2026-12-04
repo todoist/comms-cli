@@ -100,7 +100,7 @@ function createClient({
     messagesByConversation?: Record<string, Array<Record<string, unknown>>>
     pinnedByConversation?: Record<string, Array<Record<string, unknown>>>
     users?: Record<number, { id: number; fullName: string }>
-    messagesById?: Record<string, { id: string; conversationId: string; objIndex: number }>
+    messagesById?: Record<string, { id: string; conversationId: string; objIndex?: number }>
 }) {
     const conversationsById = new Map(
         [...activeConversations, ...archivedConversations].map((conversation) => [
@@ -2128,7 +2128,8 @@ describe('conversation mark-unread', () => {
         vi.clearAllMocks()
     })
 
-    // Conversation 42 runs to message index 7; M5 is its message at index 5, M9 belongs elsewhere.
+    // Conversation 42 runs to message index 7; M5 is its message at index 5, M0 one with no
+    // index, and M9 belongs elsewhere.
     function setupMarkUnread(unread: Array<{ conversationId: string; objIndex: number }> = []) {
         const client = createClient({
             activeConversations: [
@@ -2138,6 +2139,7 @@ describe('conversation mark-unread', () => {
             messagesById: {
                 M5: { id: 'M5', conversationId: '42', objIndex: 5 },
                 M9: { id: 'M9', conversationId: '99', objIndex: 9 },
+                M0: { id: 'M0', conversationId: '42' },
             },
         })
         client.conversations.getUnread.mockResolvedValue({
@@ -2301,6 +2303,26 @@ describe('conversation mark-unread', () => {
         ).rejects.toMatchObject({
             code: 'INVALID_REF',
             message: 'Message M9 belongs to conversation 99, not 42.',
+        })
+        expect(client.conversations.markUnread).not.toHaveBeenCalled()
+    })
+
+    it('refuses a --from message that has no object index', async () => {
+        const { client, program } = setupMarkUnread()
+
+        await expect(
+            program.parseAsync([
+                'node',
+                'tdc',
+                'conversation',
+                'mark-unread',
+                '42',
+                '--from',
+                'M0',
+            ]),
+        ).rejects.toMatchObject({
+            code: 'INVALID_REF',
+            message: 'Message M0 has no object index; cannot mark unread from it.',
         })
         expect(client.conversations.markUnread).not.toHaveBeenCalled()
     })
