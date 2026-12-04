@@ -75,7 +75,7 @@ export async function replyToConversation(
         } catch (error) {
             const detail = error instanceof Error ? error.message : String(error)
             console.error(
-                `Warning: sent the message but failed to mark the conversation read (${detail}).`,
+                `Warning: sent the message but failed to mark the conversation read (${detail}). Run \`tdc conversation mark-read id:${conversationId}\` to mark it read.`,
             )
         }
     }

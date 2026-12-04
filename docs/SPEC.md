@@ -284,6 +284,21 @@ Options:
 - `--yes` - Confirm archive (required to execute)
 - `--dry-run` - Show what would happen without executing
 
+#### `tdc conversation mark-read [conversation-refs...]`
+
+Mark conversations read for the current user, through their latest message. Conversations that are already read are reported and left alone.
+
+Arguments:
+
+- `conversation-refs` - Conversation IDs or Comms URLs
+
+Options:
+
+- `--yes` - Confirm a bulk run (required to execute more than one conversation)
+- `--stdin` - Read conversation refs from stdin, one per line (`#` lines are skipped)
+- `--dry-run` - Show what would happen without executing
+- `--json` - One `{ id, isRead }` row per conversation
+
 ---
 
 ### Conversation Message Commands

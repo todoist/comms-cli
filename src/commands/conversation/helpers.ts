@@ -13,6 +13,8 @@ import type {
     ViewOptions,
 } from '../../lib/options.js'
 import { colors, formatJson, formatNdjson } from '../../lib/output.js'
+import type { ReadStateEntity } from '../../lib/read-state.js'
+import { resolveConversationId } from '../../lib/refs.js'
 
 export type UnreadOptions = ViewOptions & { workspace?: string }
 
@@ -72,6 +74,27 @@ export function conversationLabel(conversation: Pick<Conversation, 'id' | 'title
     return conversation.title
         ? `${conversation.title} (${conversation.id})`
         : `conversation ${conversation.id}`
+}
+
+/** Conversations for the shared `mark-read` / `mark-unread` runner in `src/lib/read-state.ts`. */
+export const CONVERSATION_READ_STATE: ReadStateEntity<Conversation> = {
+    noun: 'conversation',
+    command: 'conversation',
+    resolveId: resolveConversationId,
+    load: (client, conversationId) => client.conversations.getConversation(conversationId),
+    workspaceId: (conversation) => conversation.workspaceId,
+    loadUnread: async (client, workspaceId) => {
+        const unread = await client.conversations.getUnread(workspaceId)
+        return new Map(
+            unread.data.map((unreadConversation) => [
+                unreadConversation.conversationId,
+                unreadConversation.objIndex,
+            ]),
+        )
+    },
+    // The messages already say "Conversation", so an untitled one is named by its id alone.
+    label: (conversation) =>
+        conversation.title ? `${conversation.title} (${conversation.id})` : conversation.id,
 }
 
 export function sortByLastActiveDescending(a: Conversation, b: Conversation): number {
