@@ -3113,3 +3113,128 @@ describe('thread view --pinned', () => {
         ])
     })
 })
+
+// Comms never moves the poster's own read position when they post, so a reply to an unread
+// thread left it unread until a separate mark-read.
+describe('thread reply marks the thread read', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it('marks the thread read through the posted comment', async () => {
+        const client = createClient()
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const logSpy = captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'thread', 'reply', '500', 'On it'])
+
+        expect(client.threads.markRead).toHaveBeenCalledWith({ id: '500', objIndex: 12 })
+        expect(logSpy).toHaveBeenCalledWith(
+            'Comment posted: https://comms.todoist.com/a/10/ch/CH100/t/500/c/12',
+        )
+    })
+
+    it.each([
+        ['--close', 10],
+        ['--reopen', 11],
+    ])('marks the thread read through the comment that %s posts', async (flag, objIndex) => {
+        const thread = { ...createThreadFixture(500), closed: flag === '--reopen' }
+        const client = createClient({ thread })
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'thread', 'reply', '500', 'Done', flag])
+
+        expect(client.threads.markRead).toHaveBeenCalledWith({ id: '500', objIndex })
+    })
+
+    it('leaves the thread unread with --no-mark-read', async () => {
+        const client = createClient()
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        captureConsole('log')
+
+        await createProgram().parseAsync([
+            'node',
+            'tdc',
+            'thread',
+            'reply',
+            '500',
+            'On it',
+            '--no-mark-read',
+        ])
+
+        expect(client.comments.createComment).toHaveBeenCalledWith(
+            expect.objectContaining({ threadId: '500', content: 'On it' }),
+        )
+        expect(client.threads.markRead).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        [[], 'yes'],
+        [['--no-mark-read'], 'no'],
+    ])('marks nothing read on a dry run, and says whether it would (%j)', async (flags, shown) => {
+        const client = createClient()
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const logSpy = captureConsole('log')
+
+        await createProgram().parseAsync([
+            'node',
+            'tdc',
+            'thread',
+            'reply',
+            '500',
+            'On it',
+            '--dry-run',
+            ...flags,
+        ])
+
+        expect(client.threads.markRead).not.toHaveBeenCalled()
+        expect(logSpy).toHaveBeenCalledWith(`  Mark read: ${shown}`)
+    })
+
+    it('marks nothing read when the reply fails', async () => {
+        const client = createClient()
+        client.comments.createComment.mockRejectedValue(new Error('Service unavailable'))
+        apiMocks.getCommsClient.mockResolvedValue(client)
+
+        await expect(
+            createProgram().parseAsync(['node', 'tdc', 'thread', 'reply', '500', 'On it']),
+        ).rejects.toThrow('Service unavailable')
+        expect(client.threads.markRead).not.toHaveBeenCalled()
+    })
+
+    it('still reports the posted comment, with a warning, when marking it read fails', async () => {
+        const client = createClient()
+        client.threads.markRead.mockRejectedValue(new Error('Service unavailable'))
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const logSpy = captureConsole('log')
+        const errorSpy = captureConsole('error')
+
+        await createProgram().parseAsync(['node', 'tdc', 'thread', 'reply', '500', 'On it'])
+
+        expect(logSpy).toHaveBeenCalledWith(
+            'Comment posted: https://comms.todoist.com/a/10/ch/CH100/t/500/c/12',
+        )
+        expect(errorSpy).toHaveBeenCalledWith(
+            'Warning: posted the comment but failed to mark the thread read (Service unavailable). Run `tdc thread mark-read id:500` to mark it read.',
+        )
+    })
+
+    it('warns without calling Comms when the comment comes back without its position', async () => {
+        const client = createClient()
+        client.comments.createComment.mockResolvedValue({
+            ...createComment(12, 12),
+            objIndex: undefined as unknown as number,
+        })
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        captureConsole('log')
+        const errorSpy = captureConsole('error')
+
+        await createProgram().parseAsync(['node', 'tdc', 'thread', 'reply', '500', 'On it'])
+
+        expect(client.threads.markRead).not.toHaveBeenCalled()
+        expect(errorSpy).toHaveBeenCalledWith(
+            'Warning: posted the comment but failed to mark the thread read (Comms returned the comment without its position in the thread). Run `tdc thread mark-read id:500` to mark it read.',
+        )
+    })
+})

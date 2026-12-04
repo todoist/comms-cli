@@ -117,6 +117,7 @@ tdc thread reply <ref> "content" --close       # Reply and close the thread
 tdc thread reply <ref> "content" --reopen      # Reply and reopen a closed thread
 tdc thread reply <ref> "content" --close --notify NONE  # Reply and close without notifying anyone
 tdc thread reply <ref> "content" --file ./a.png  # Attach a file (repeatable; content optional)
+tdc thread reply <ref> "content" --no-mark-read  # Reply but leave the thread unread (a reply marks it read by default)
 tdc thread done <ref>                 # Preview thread archive (requires --yes to execute)
 tdc thread done <ref> --yes           # Archive thread (mark done)
 tdc thread done <ref> --yes --json    # Archive and return status as JSON
@@ -202,6 +203,7 @@ tdc conversation reply <ref> "content"     # Send a message
 tdc conversation reply <ref> "content" --json  # Send and return message as JSON
 tdc conversation reply <ref> "content" --json --full  # Include all message fields
 tdc conversation reply <ref> "content" --file ./a.png  # Attach a file (repeatable; content optional)
+tdc conversation reply <ref> "content" --no-mark-read  # Reply but leave the conversation unread (a reply marks it read by default)
 tdc conversation done <ref>                    # Preview conversation archive (requires --yes to execute)
 tdc conversation done <ref> --yes              # Archive conversation
 tdc conversation done <ref> --yes --json       # Archive and return status as JSON

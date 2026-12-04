@@ -191,6 +191,7 @@ Options:
 
 - `--stdin` - Read content from stdin
 - `--dry-run` - Show what would be posted without posting
+- `--no-mark-read` - Leave the thread unread. By default the reply marks it read for you, up to and including the reply; if that fails, the comment stays posted and a warning goes to stderr
 
 Output:
 
@@ -264,6 +265,7 @@ Options:
 
 - `--stdin` - Read content from stdin
 - `--dry-run` - Show what would be sent without sending
+- `--no-mark-read` - Leave the conversation unread. By default the reply marks it read for you, up to and including the reply; if that fails, the message stays sent and a warning goes to stderr
 
 Output:
 

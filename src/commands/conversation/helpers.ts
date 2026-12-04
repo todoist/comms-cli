@@ -47,7 +47,7 @@ export type ConversationRenderOptions = {
 
 export type ConversationState = 'active' | 'all' | 'archived'
 
-export type ReplyOptions = MutationOptions & StdinOptions & { file?: string[] }
+export type ReplyOptions = MutationOptions & StdinOptions & { file?: string[]; markRead?: boolean }
 
 export type MuteOptions = MutationOptions & { minutes?: string }
 

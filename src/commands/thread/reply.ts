@@ -17,6 +17,7 @@ type ReplyOptions = MutationOptions &
         close?: boolean
         reopen?: boolean
         file?: string[]
+        markRead?: boolean
     }
 
 /**
@@ -132,6 +133,7 @@ export async function replyToThread(
                     ? formatNotifyLabel(resolved.notified.groups)
                     : undefined,
             Attach: hasFiles ? files.join(', ') : undefined,
+            'Mark read': options.markRead === false ? 'no' : 'yes',
             Content: preview || undefined,
         })
         return
@@ -173,6 +175,24 @@ export async function replyToThread(
                     ...createCommentArgs,
                     recipients,
                 } as Parameters<typeof client.comments.createComment>[0])
+
+    // Comms leaves the poster's own unread marker where it was, so a reply to an unread thread
+    // would otherwise stay unread. Marking through the reply, not the thread's latest comment,
+    // keeps anything posted after it unread. The comment is already posted, so a failure warns
+    // rather than fails the command, which a script would read as a reason to post again.
+    if (options.markRead !== false) {
+        try {
+            if (typeof comment.objIndex !== 'number') {
+                throw new Error('Comms returned the comment without its position in the thread')
+            }
+            await client.threads.markRead({ id: threadId, objIndex: comment.objIndex })
+        } catch (error) {
+            const detail = error instanceof Error ? error.message : String(error)
+            console.error(
+                `Warning: posted the comment but failed to mark the thread read (${detail}). Run \`tdc thread mark-read id:${threadId}\` to mark it read.`,
+            )
+        }
+    }
 
     if (options.json) {
         const output = resolved ? { ...comment, notified: resolved.notified } : comment
