@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
     captureConsole,
+    captureStream,
     createTestProgram,
     describeEmptyMachineOutput,
     mockStdin,
@@ -2078,6 +2079,19 @@ describe('conversation mark-read', () => {
 
         expect(client.conversations.markRead).toHaveBeenCalledWith({ id: '42', objIndex: 7 })
         expect(client.conversations.markRead).toHaveBeenCalledWith({ id: '43', objIndex: 4 })
+    })
+
+    it('shows help instead of reading piped refs when given no refs', async () => {
+        const { client, program } = setupMarkRead(['42'])
+        const stdout = captureStream('stdout')
+        mockStdin('42\n')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-read']).catch(() => {})
+
+        expect(stdout.mock.calls.map((args) => String(args[0])).join('')).toContain(
+            'Usage: tdc conversation mark-read',
+        )
+        expect(client.conversations.markRead).not.toHaveBeenCalled()
     })
 
     it('prints a row per conversation with --json', async () => {
