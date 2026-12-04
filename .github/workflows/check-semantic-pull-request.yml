@@ -7,6 +7,9 @@ on:
             - opened
             - synchronize
 
+permissions:
+    pull-requests: read
+
 jobs:
     validate-title:
         name: Validate Title
