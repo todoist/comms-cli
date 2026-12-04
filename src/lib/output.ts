@@ -35,6 +35,16 @@ export function deletedBadge(deleted: boolean | null | undefined): string {
 
 export const DELETED_COMMENT_TEXT = 'This comment was deleted.'
 
+/**
+ * Nulls the content of a deleted comment for JSON output. The API sends "-" as a
+ * placeholder, which reads like real text; null says there is no content left.
+ */
+export function clearDeletedContent<T extends { content: string; deleted?: boolean | null }>(
+    comment: T,
+): Omit<T, 'content'> & { content: string | null } {
+    return comment.deleted ? { ...comment, content: null } : comment
+}
+
 const THREAD_ESSENTIAL_FIELDS = [
     'id',
     'title',

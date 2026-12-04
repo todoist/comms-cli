@@ -5,7 +5,13 @@ import { formatRelativeDate } from '../../lib/dates.js'
 import { CliError } from '../../lib/errors.js'
 import { renderMarkdown } from '../../lib/markdown.js'
 import { toDate, type PaginatedViewOptions } from '../../lib/options.js'
-import { closedThreadBadge, colors, formatJson, pluralize } from '../../lib/output.js'
+import {
+    clearDeletedContent,
+    closedThreadBadge,
+    colors,
+    formatJson,
+    pluralize,
+} from '../../lib/output.js'
 import { assertChannelIsPublic } from '../../lib/public-channels.js'
 import { extractId, parseRef, resolveThreadId } from '../../lib/refs.js'
 import { printComment, printSeparator } from './helpers.js'
@@ -53,7 +59,7 @@ async function viewSingleComment(
 
     if (options.json) {
         const output = {
-            ...comment,
+            ...clearDeletedContent(comment),
             creatorName: userMap.get(comment.creator),
             channelName: channel.name,
             threadTitle: thread.title,
@@ -66,7 +72,7 @@ async function viewSingleComment(
         console.log(
             JSON.stringify({
                 type: 'comment',
-                ...comment,
+                ...clearDeletedContent(comment),
                 creatorName: userMap.get(comment.creator),
             }),
         )
@@ -163,7 +169,7 @@ export async function viewThread(ref: string, options: ViewOptions): Promise<voi
                 creatorName: userMap.get(thread.creator),
             },
             comments: displayComments.map((c) => ({
-                ...c,
+                ...clearDeletedContent(c),
                 creatorName: userMap.get(c.creator),
             })),
         }
@@ -181,7 +187,11 @@ export async function viewThread(ref: string, options: ViewOptions): Promise<voi
         console.log(JSON.stringify(threadOutput))
         for (const c of displayComments) {
             console.log(
-                JSON.stringify({ type: 'comment', ...c, creatorName: userMap.get(c.creator) }),
+                JSON.stringify({
+                    type: 'comment',
+                    ...clearDeletedContent(c),
+                    creatorName: userMap.get(c.creator),
+                }),
             )
         }
         return

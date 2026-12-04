@@ -4,6 +4,7 @@ import { formatRelativeDate } from '../../lib/dates.js'
 import { renderMarkdown } from '../../lib/markdown.js'
 import type { ViewOptions } from '../../lib/options.js'
 import {
+    clearDeletedContent,
     colors,
     DELETED_COMMENT_TEXT,
     deletedBadge,
@@ -25,13 +26,13 @@ export async function viewComment(ref: string, options: ViewOptions): Promise<vo
     const creatorName = userResponse.fullName
 
     if (options.json) {
-        const output = { ...comment, creatorName }
+        const output = { ...clearDeletedContent(comment), creatorName }
         console.log(formatJson(output, options.full ? undefined : 'comment', options.full))
         return
     }
 
     if (options.ndjson) {
-        const output = { ...comment, creatorName }
+        const output = { ...clearDeletedContent(comment), creatorName }
         console.log(formatNdjson([output], options.full ? undefined : 'comment', options.full))
         return
     }
