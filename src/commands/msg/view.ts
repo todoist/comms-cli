@@ -1,8 +1,15 @@
 import { getCommsClient } from '../../lib/api.js'
 import { formatRelativeDate } from '../../lib/dates.js'
-import { renderMarkdown } from '../../lib/markdown.js'
 import type { ViewOptions } from '../../lib/options.js'
-import { colors, formatJson, formatNdjson, pinnedBadge } from '../../lib/output.js'
+import {
+    clearDeletedContent,
+    colors,
+    deletedBadge,
+    formatJson,
+    formatNdjson,
+    pinnedBadge,
+    renderEntryBody,
+} from '../../lib/output.js'
 import { resolveMessageId } from '../../lib/refs.js'
 
 export async function viewMessage(ref: string, options: ViewOptions): Promise<void> {
@@ -17,13 +24,13 @@ export async function viewMessage(ref: string, options: ViewOptions): Promise<vo
     const creatorName = userResponse.fullName
 
     if (options.json) {
-        const output = { ...message, creatorName }
+        const output = { ...clearDeletedContent(message), creatorName }
         console.log(formatJson(output, options.full ? undefined : 'message', options.full))
         return
     }
 
     if (options.ndjson) {
-        const output = { ...message, creatorName }
+        const output = { ...clearDeletedContent(message), creatorName }
         console.log(formatNdjson([output], options.full ? undefined : 'message', options.full))
         return
     }
@@ -31,8 +38,8 @@ export async function viewMessage(ref: string, options: ViewOptions): Promise<vo
     const author = colors.author(creatorName)
     const time = colors.timestamp(formatRelativeDate(message.posted))
     console.log(
-        `${author}  ${time}${pinnedBadge(message.pinnedDate)}  ${colors.timestamp(`id:${message.id}`)}`,
+        `${author}  ${time}${pinnedBadge(message.pinnedDate)}${deletedBadge(message.deleted)}  ${colors.timestamp(`id:${message.id}`)}`,
     )
-    console.log(options.raw ? message.content : await renderMarkdown(message.content))
+    console.log(await renderEntryBody(message, 'message', options.raw ?? false))
     console.log('')
 }

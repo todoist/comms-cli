@@ -3,9 +3,15 @@ import chalk from 'chalk'
 import { getCommsClient } from '../../lib/api.js'
 import { formatRelativeDate } from '../../lib/dates.js'
 import { CliError } from '../../lib/errors.js'
-import { renderMarkdown } from '../../lib/markdown.js'
 import { toDate } from '../../lib/options.js'
-import { colors, filterEntityFields, pinnedBadge } from '../../lib/output.js'
+import {
+    clearDeletedContent,
+    colors,
+    deletedBadge,
+    filterEntityFields,
+    pinnedBadge,
+    renderEntryBody,
+} from '../../lib/output.js'
 import { resolveConversationId } from '../../lib/refs.js'
 import { buildConversationTitle, type ConversationViewOptions } from './helpers.js'
 
@@ -61,7 +67,7 @@ export async function viewConversation(
         participantNames: conversation.userIds.map((id) => userMap.get(id)),
     }
     const messageOutput = messages.map((m) => ({
-        ...m,
+        ...clearDeletedContent(m),
         creatorName: userMap.get(m.creator),
     }))
 
@@ -103,9 +109,9 @@ export async function viewConversation(
         const author = colors.author(userMap.get(message.creator) || `user:${message.creator}`)
         const time = colors.timestamp(formatRelativeDate(message.posted))
         console.log(
-            `${author}  ${time}${pinnedBadge(message.pinnedDate)}  ${colors.timestamp(`id:${message.id}`)}`,
+            `${author}  ${time}${pinnedBadge(message.pinnedDate)}${deletedBadge(message.deleted)}  ${colors.timestamp(`id:${message.id}`)}`,
         )
-        console.log(options.raw ? message.content : await renderMarkdown(message.content))
+        console.log(await renderEntryBody(message, 'message', options.raw ?? false))
         console.log('')
     }
 }

@@ -1,6 +1,7 @@
 import { formatJson as formatJsonCore, formatNdjson as formatNdjsonCore } from '@todoist/cli-core'
 import chalk from 'chalk'
 import type { BaseCliError } from './errors.js'
+import { renderMarkdown } from './markdown.js'
 
 type AnyCliError = BaseCliError<string>
 
@@ -25,24 +26,30 @@ export function pinnedBadge(pinnedDate: Date | null | undefined): string {
     return pinnedDate ? chalk.dim(' (pinned)') : ''
 }
 
-/**
- * Marks a deleted comment in human output. The API keeps deleted comments in place with
- * "-" as their content, so they also need {@link DELETED_COMMENT_TEXT} instead of the body.
- */
+// The API keeps a deleted comment or message in place, with "-" as its content and
+// `deleted: true`. These helpers keep that placeholder out of every output.
+type DeletableEntry = { content: string; deleted?: boolean | null }
+
+/** Marks a deleted comment or message after its header in human output. */
 export function deletedBadge(deleted: boolean | null | undefined): string {
     return deleted ? chalk.dim(' (deleted)') : ''
 }
 
-export const DELETED_COMMENT_TEXT = 'This comment was deleted.'
+/** The body of a comment or message in human output: a note in place of a deleted one's "-". */
+export async function renderEntryBody(
+    entry: DeletableEntry,
+    kind: 'comment' | 'message',
+    raw: boolean,
+): Promise<string> {
+    if (entry.deleted) return chalk.dim(`This ${kind} was deleted.`)
+    return raw ? entry.content : renderMarkdown(entry.content)
+}
 
-/**
- * Nulls the content of a deleted comment for JSON output. The API sends "-" as a
- * placeholder, which reads like real text; null says there is no content left.
- */
-export function clearDeletedContent<T extends { content: string; deleted?: boolean | null }>(
-    comment: T,
+/** Nulls a deleted entry's "-" content for JSON output; null says there is no content left. */
+export function clearDeletedContent<T extends DeletableEntry>(
+    entry: T,
 ): Omit<T, 'content'> & { content: string | null } {
-    return comment.deleted ? { ...comment, content: null } : comment
+    return entry.deleted ? { ...entry, content: null } : entry
 }
 
 const THREAD_ESSENTIAL_FIELDS = [
@@ -94,6 +101,7 @@ const MESSAGE_ESSENTIAL_FIELDS = [
     'reactions',
     'pinnedDate',
     'pinnedBy',
+    'deleted',
 ] as const
 
 const WORKSPACE_ESSENTIAL_FIELDS = ['id', 'name', 'creator', 'plan'] as const

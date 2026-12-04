@@ -112,6 +112,36 @@ describe('msg view', () => {
     })
 })
 
+describe('msg view with a deleted message', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it('marks the message deleted, and machine output drops its placeholder content', async () => {
+        const client = createClient()
+        // The API keeps a deleted message, with "-" as its content.
+        const deleted = { ...createMessageFixture('200'), content: '-', deleted: true }
+        client.conversationMessages.getMessage.mockResolvedValue(deleted)
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const consoleSpy = captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'msg', 'view', '200'])
+        const lines = consoleSpy.mock.calls.map((call) => String(call[0]))
+        expect(lines[0]).toContain('(deleted)')
+        expect(lines).toContain('This message was deleted.')
+        expect(lines).not.toContain('-')
+
+        for (const flags of [['--json'], ['--json', '--full'], ['--ndjson']]) {
+            consoleSpy.mockClear()
+            await createProgram().parseAsync(['node', 'tdc', 'msg', 'view', '200', ...flags])
+            expect(JSON.parse(consoleSpy.mock.calls[0][0])).toMatchObject({
+                content: null,
+                deleted: true,
+            })
+        }
+    })
+})
+
 describe('msg delete', () => {
     beforeEach(() => {
         vi.clearAllMocks()

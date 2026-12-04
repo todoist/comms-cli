@@ -1792,6 +1792,74 @@ describe('conversation pagination', () => {
     })
 })
 
+describe('conversation view with a deleted message', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it('marks the deleted message in place, and machine output drops its placeholder content', async () => {
+        const conversation = createConversation(42, [1], '2026-03-08T10:00:00.000Z')
+        const base = {
+            creator: 1,
+            conversationId: '42',
+            workspaceId: 1,
+            posted: new Date('2026-03-08T10:05:00.000Z'),
+        }
+        // The API keeps a deleted message, with "-" as its content.
+        const client = createClient({
+            activeConversations: [conversation],
+            messagesByConversation: {
+                '42': [
+                    { ...base, id: '98', content: '-', deleted: true },
+                    { ...base, id: '99', content: 'Still here', deleted: false },
+                ],
+            },
+        })
+        apiMocks.getCommsClient.mockResolvedValue(client)
+        const consoleSpy = captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'conversation', 'view', '42'])
+
+        const lines = consoleSpy.mock.calls.map((call) => String(call[0]))
+        const deletedHeaders = lines.filter((line) => line.includes('(deleted)'))
+        expect(deletedHeaders).toHaveLength(1)
+        expect(deletedHeaders[0]).toContain('id:98')
+        expect(lines).toContain('This message was deleted.')
+        expect(lines).not.toContain('-')
+        expect(lines).toContain('Still here')
+
+        for (const flags of [['--json'], ['--json', '--full']]) {
+            consoleSpy.mockClear()
+            await createProgram().parseAsync([
+                'node',
+                'tdc',
+                'conversation',
+                'view',
+                '42',
+                ...flags,
+            ])
+            const { messages } = JSON.parse(consoleSpy.mock.calls[0][0])
+            expect(
+                messages.map((m: { id: string; content: string | null; deleted: boolean }) => [
+                    m.id,
+                    m.content,
+                    m.deleted,
+                ]),
+            ).toEqual([
+                ['98', null, true],
+                ['99', 'Still here', false],
+            ])
+        }
+
+        consoleSpy.mockClear()
+        await createProgram().parseAsync(['node', 'tdc', 'conversation', 'view', '42', '--ndjson'])
+        const ndjsonMessage = consoleSpy.mock.calls
+            .map((call) => JSON.parse(String(call[0])))
+            .find((line) => line.id === '98')
+        expect(ndjsonMessage).toMatchObject({ type: 'message', content: null, deleted: true })
+    })
+})
+
 describe('conversation view --pinned', () => {
     beforeEach(() => {
         vi.clearAllMocks()

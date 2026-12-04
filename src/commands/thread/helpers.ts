@@ -3,8 +3,7 @@ import chalk from 'chalk'
 import { getWorkspaceGroups, getWorkspaceUsers } from '../../lib/api.js'
 import { formatRelativeDate } from '../../lib/dates.js'
 import { isAccessible } from '../../lib/global-args.js'
-import { renderMarkdown } from '../../lib/markdown.js'
-import { colors, DELETED_COMMENT_TEXT, deletedBadge, pinnedBadge } from '../../lib/output.js'
+import { colors, deletedBadge, pinnedBadge, renderEntryBody } from '../../lib/output.js'
 import { assertChannelIsPublic } from '../../lib/public-channels.js'
 import type { ReadStateEntity } from '../../lib/read-state.js'
 import { partitionNotifyIds, resolveThreadId } from '../../lib/refs.js'
@@ -44,11 +43,7 @@ export async function printComment(
     console.log(
         `${author}  ${time}${pinnedBadge(comment.pinnedDate)}${deletedBadge(comment.deleted)}  ${colors.timestamp(`id:${comment.id}`)}`,
     )
-    if (comment.deleted) {
-        console.log(chalk.dim(DELETED_COMMENT_TEXT))
-    } else {
-        console.log(raw ? comment.content : await renderMarkdown(comment.content))
-    }
+    console.log(await renderEntryBody(comment, 'comment', raw))
     console.log('')
 }
 
