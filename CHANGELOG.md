@@ -1,3 +1,14 @@
+## [6.1.0](https://github.com/todoist/comms-cli/compare/v6.0.1...v6.1.0) (2026-12-04)
+
+### Features
+
+- **conversation:** add tdc conversation mark-read ([#147](https://github.com/todoist/comms-cli/issues/147)) ([bda7dcf](https://github.com/todoist/comms-cli/commit/bda7dcf7ff9c72053715620e5c62a1e5bc34c723))
+- **conversation:** add tdc conversation mark-unread ([#148](https://github.com/todoist/comms-cli/issues/148)) ([c9c02e8](https://github.com/todoist/comms-cli/commit/c9c02e8ce06cecde08e6d7550c34de8cfbbb3b13))
+
+### Bug Fixes
+
+- mark the thread or conversation read when replying ([#144](https://github.com/todoist/comms-cli/issues/144)) ([e061f51](https://github.com/todoist/comms-cli/commit/e061f51b8244fa8e671c000abf8aca447c20d153))
+
 ## [6.0.1](https://github.com/todoist/comms-cli/compare/v6.0.0...v6.0.1) (2026-12-04)
 
 ### Bug Fixes

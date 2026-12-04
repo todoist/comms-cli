@@ -4,7 +4,7 @@ description: "Comms messaging CLI. View and respond to inbox threads, channel th
 license: MIT
 metadata:
   author: Doist
-  version: "6.0.1"
+  version: "6.1.0"
 ---
 
 # Comms CLI (tdc)
