@@ -22,7 +22,7 @@ export async function markConversationRead(
             verb: 'read',
             plan: async (_client, conversationId) => ({
                 scope: '',
-                isUnchanged: (state) => state.lastReadObjIndex === null,
+                isUnchanged: (state) => state.unreadObjIndex === null,
                 status: () => ({ id: conversationId, isRead: true }),
                 apply: async (client, state) => {
                     // The exact latest position: one past it would also clear the
