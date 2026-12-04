@@ -148,7 +148,10 @@ don't duplicate it here.
   per-`EntityType` essential-field filtering, `formatError` / `formatErrorJson`,
   `printJson` / `printNdjson` / `printEmpty`, `colors`, `pluralize`,
   `closedThreadBadge` (the `(closed)` marker after a thread title), `pinnedBadge` (the
-  `(pinned)` marker after a pinned comment's or message's time).
+  `(pinned)` marker after a pinned comment's or message's time), and for deleted comments
+  and messages `deletedBadge` (the `(deleted)` marker), `renderEntryBody` (the body in
+  text output, a note in place of the API's `-`) and `clearDeletedContent` (`content: null`
+  in JSON output).
 - **`options.ts`** — `ViewOptions`, `PaginatedViewOptions`, `MutationOptions`
   (extend these rather than adding `json`/`full`/`ndjson` ad hoc).
 - **`config.ts`** — `~/.config/comms-cli/config.json` I/O over cli-core

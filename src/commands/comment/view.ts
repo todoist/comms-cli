@@ -1,16 +1,14 @@
-import chalk from 'chalk'
 import { getCommsClient } from '../../lib/api.js'
 import { formatRelativeDate } from '../../lib/dates.js'
-import { renderMarkdown } from '../../lib/markdown.js'
 import type { ViewOptions } from '../../lib/options.js'
 import {
     clearDeletedContent,
     colors,
-    DELETED_COMMENT_TEXT,
     deletedBadge,
     formatJson,
     formatNdjson,
     pinnedBadge,
+    renderEntryBody,
 } from '../../lib/output.js'
 import { resolveCommentId } from '../../lib/refs.js'
 
@@ -42,10 +40,6 @@ export async function viewComment(ref: string, options: ViewOptions): Promise<vo
     console.log(
         `${author}  ${time}${pinnedBadge(comment.pinnedDate)}${deletedBadge(comment.deleted)}  ${colors.timestamp(`id:${comment.id}`)}`,
     )
-    if (comment.deleted) {
-        console.log(chalk.dim(DELETED_COMMENT_TEXT))
-    } else {
-        console.log(options.raw ? comment.content : await renderMarkdown(comment.content))
-    }
+    console.log(await renderEntryBody(comment, 'comment', options.raw ?? false))
     console.log('')
 }
