@@ -1,6 +1,7 @@
 import type { Thread } from '@todoist/comms-sdk'
 import type { MutationOptions, StdinOptions } from '../../lib/options.js'
-import { runThreadReadStateMutation } from './helpers.js'
+import { runReadStateMutation } from '../../lib/read-state.js'
+import { THREAD_READ_STATE } from './helpers.js'
 
 export type MarkThreadReadOptions = MutationOptions & StdinOptions
 
@@ -13,7 +14,7 @@ export async function markThreadRead(
     refs: string[],
     options: MarkThreadReadOptions,
 ): Promise<void> {
-    await runThreadReadStateMutation<MarkReadStatus>(refs, options, {
+    await runReadStateMutation<Thread, MarkReadStatus>(THREAD_READ_STATE, refs, options, {
         verb: 'read',
         plan: async (_client, threadId) => ({
             scope: '',
@@ -22,7 +23,7 @@ export async function markThreadRead(
             apply: async (client, state) => {
                 await client.threads.markRead({
                     id: threadId,
-                    objIndex: getLatestObjIndex(state.thread),
+                    objIndex: getLatestObjIndex(state.item),
                 })
                 return null
             },
