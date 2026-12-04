@@ -2249,6 +2249,19 @@ describe('conversation mark-unread', () => {
         expect(client.conversations.markUnread).toHaveBeenCalledWith({ id: '42', objIndex: 5 })
     })
 
+    it('shows help instead of reading piped refs when given no refs', async () => {
+        const { client, program } = setupMarkUnread()
+        const stdout = captureStream('stdout')
+        mockStdin('42\n')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'mark-unread']).catch(() => {})
+
+        expect(stdout.mock.calls.map((args) => String(args[0])).join('')).toContain(
+            'Usage: tdc conversation mark-unread',
+        )
+        expect(client.conversations.markUnread).not.toHaveBeenCalled()
+    })
+
     it('refuses --from with more than one conversation', async () => {
         const { client, program } = setupMarkUnread()
 
