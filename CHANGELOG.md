@@ -1,3 +1,9 @@
+## [6.0.1](https://github.com/todoist/comms-cli/compare/v6.0.0...v6.0.1) (2026-12-04)
+
+### Bug Fixes
+
+- **comment:** mark deleted comments instead of showing them as live ([#143](https://github.com/todoist/comms-cli/issues/143)) ([aac44da](https://github.com/todoist/comms-cli/commit/aac44dad35680e6050ef9afeec3357b1f326f5ad))
+
 ## [6.0.0](https://github.com/todoist/comms-cli/compare/v5.6.0...v6.0.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
