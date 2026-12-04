@@ -42,6 +42,7 @@ export async function replyToConversation(
         printDryRun('send message to conversation', {
             Conversation: String(conversationId),
             Attach: hasFiles ? files.join(', ') : undefined,
+            'Mark read': options.markRead === false ? 'no' : 'yes',
             Content: preview || undefined,
         })
         return

@@ -133,6 +133,7 @@ export async function replyToThread(
                     ? formatNotifyLabel(resolved.notified.groups)
                     : undefined,
             Attach: hasFiles ? files.join(', ') : undefined,
+            'Mark read': options.markRead === false ? 'no' : 'yes',
             Content: preview || undefined,
         })
         return

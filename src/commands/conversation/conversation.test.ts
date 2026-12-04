@@ -1925,9 +1925,12 @@ describe('conversation reply marks the conversation read', () => {
         expect(client.conversations.markRead).not.toHaveBeenCalled()
     })
 
-    it('marks nothing read on a dry run', async () => {
+    it.each([
+        [[], 'yes'],
+        [['--no-mark-read'], 'no'],
+    ])('marks nothing read on a dry run, and says whether it would (%j)', async (flags, shown) => {
         const { client, program } = setupFileTest()
-        captureConsole('log')
+        const logSpy = captureConsole('log')
 
         await program.parseAsync([
             'node',
@@ -1937,9 +1940,11 @@ describe('conversation reply marks the conversation read', () => {
             '42',
             'On it',
             '--dry-run',
+            ...flags,
         ])
 
         expect(client.conversations.markRead).not.toHaveBeenCalled()
+        expect(logSpy).toHaveBeenCalledWith(`  Mark read: ${shown}`)
     })
 
     it('marks nothing read when the message fails to send', async () => {

@@ -3169,10 +3169,13 @@ describe('thread reply marks the thread read', () => {
         expect(client.threads.markRead).not.toHaveBeenCalled()
     })
 
-    it('marks nothing read on a dry run', async () => {
+    it.each([
+        [[], 'yes'],
+        [['--no-mark-read'], 'no'],
+    ])('marks nothing read on a dry run, and says whether it would (%j)', async (flags, shown) => {
         const client = createClient()
         apiMocks.getCommsClient.mockResolvedValue(client)
-        captureConsole('log')
+        const logSpy = captureConsole('log')
 
         await createProgram().parseAsync([
             'node',
@@ -3182,9 +3185,11 @@ describe('thread reply marks the thread read', () => {
             '500',
             'On it',
             '--dry-run',
+            ...flags,
         ])
 
         expect(client.threads.markRead).not.toHaveBeenCalled()
+        expect(logSpy).toHaveBeenCalledWith(`  Mark read: ${shown}`)
     })
 
     it('marks nothing read when the reply fails', async () => {
