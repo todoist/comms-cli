@@ -126,6 +126,9 @@ function createClient({
                 ...conversationsById.get(id),
                 mutedUntil: null,
             })),
+            markRead: vi.fn(async (_args: { id: string; messageId: string }) => ({
+                status: 'ok',
+            })),
         },
         conversationMessages: {
             getPinnedMessages: vi.fn(
@@ -1882,5 +1885,86 @@ describe('conversation view --pinned', () => {
             [null, null],
             ['2026-11-27T09:00:00.000Z', 1],
         ])
+    })
+})
+
+// Comms never moves the poster's own read position when they post, so a reply to an unread
+// conversation left it unread, with no command to clear it.
+describe('conversation reply marks the conversation read', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it('marks the conversation read through the sent message', async () => {
+        const { client, program } = setupFileTest()
+        const logSpy = captureConsole('log')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'reply', '42', 'On it'])
+
+        expect(client.conversations.markRead).toHaveBeenCalledWith({ id: '42', messageId: '999' })
+        expect(logSpy).toHaveBeenCalledWith('Message sent: https://comms.todoist.com/a/1/msg/999')
+    })
+
+    it('leaves the conversation unread with --no-mark-read', async () => {
+        const { client, program } = setupFileTest()
+        captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'reply',
+            '42',
+            'On it',
+            '--no-mark-read',
+        ])
+
+        expect(client.conversationMessages.createMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ conversationId: '42', content: 'On it' }),
+        )
+        expect(client.conversations.markRead).not.toHaveBeenCalled()
+    })
+
+    it('marks nothing read on a dry run', async () => {
+        const { client, program } = setupFileTest()
+        captureConsole('log')
+
+        await program.parseAsync([
+            'node',
+            'tdc',
+            'conversation',
+            'reply',
+            '42',
+            'On it',
+            '--dry-run',
+        ])
+
+        expect(client.conversations.markRead).not.toHaveBeenCalled()
+    })
+
+    it('marks nothing read when the message fails to send', async () => {
+        const { client, program } = setupFileTest()
+        client.conversationMessages.createMessage.mockRejectedValue(
+            new Error('Service unavailable'),
+        )
+
+        await expect(
+            program.parseAsync(['node', 'tdc', 'conversation', 'reply', '42', 'On it']),
+        ).rejects.toThrow('Service unavailable')
+        expect(client.conversations.markRead).not.toHaveBeenCalled()
+    })
+
+    it('still reports the sent message, with a warning, when marking it read fails', async () => {
+        const { client, program } = setupFileTest()
+        client.conversations.markRead.mockRejectedValue(new Error('Service unavailable'))
+        const logSpy = captureConsole('log')
+        const errorSpy = captureConsole('error')
+
+        await program.parseAsync(['node', 'tdc', 'conversation', 'reply', '42', 'On it'])
+
+        expect(logSpy).toHaveBeenCalledWith('Message sent: https://comms.todoist.com/a/1/msg/999')
+        expect(errorSpy).toHaveBeenCalledWith(
+            'Warning: sent the message but failed to mark the conversation read (Service unavailable).',
+        )
     })
 })

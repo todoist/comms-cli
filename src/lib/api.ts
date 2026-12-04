@@ -83,6 +83,7 @@ const API_SPINNER_MESSAGES: Record<string, { text: string; color?: 'blue' | 'gre
         'conversations.getConversations': { text: 'Loading conversations...', color: 'blue' },
         'conversations.getConversation': { text: 'Loading conversation...', color: 'blue' },
         'conversations.getUnread': { text: 'Loading unread conversations...', color: 'blue' },
+        'conversations.markRead': { text: 'Marking conversation read...', color: 'yellow' },
         'conversations.getOrCreateConversation': {
             text: 'Opening conversation...',
             color: 'green',

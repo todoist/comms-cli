@@ -64,6 +64,21 @@ export async function replyToConversation(
         attachments,
     })
 
+    // Comms leaves the poster's own unread marker where it was, so a reply to an unread
+    // conversation would otherwise stay unread. Marking through the reply, not the latest
+    // message, keeps anything sent after it unread. The message is already sent, so a failure
+    // warns rather than fails the command, which a script would read as a reason to send again.
+    if (options.markRead !== false) {
+        try {
+            await client.conversations.markRead({ id: conversationId, messageId: message.id })
+        } catch (error) {
+            const detail = error instanceof Error ? error.message : String(error)
+            console.error(
+                `Warning: sent the message but failed to mark the conversation read (${detail}).`,
+            )
+        }
+    }
+
     if (options.json) {
         console.log(formatJson(message, 'message', options.full))
         return

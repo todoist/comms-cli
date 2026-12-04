@@ -59,6 +59,10 @@ Examples:
         )
         .option('--close', 'Close the thread after replying')
         .option('--reopen', 'Reopen the thread after replying')
+        .option(
+            '--no-mark-read',
+            'Leave the thread unread for you (a reply marks it read by default)',
+        )
         .option('--file <path>', 'Attach a file (repeatable; content optional)', collect, [])
         .option('--stdin', 'Read content from stdin')
         .option('--dry-run', 'Show what would be posted without posting')

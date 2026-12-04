@@ -132,6 +132,10 @@ Examples:
         .command('reply <conversation-ref> [content]')
         .description('Send a message in a conversation')
         .option('--file <path>', 'Attach a file (repeatable; content optional)', collect, [])
+        .option(
+            '--no-mark-read',
+            'Leave the conversation unread for you (a reply marks it read by default)',
+        )
         .option('--stdin', 'Read content from stdin')
         .option('--dry-run', 'Show what would be sent without sending')
         .option('--json', 'Output sent message as JSON')
