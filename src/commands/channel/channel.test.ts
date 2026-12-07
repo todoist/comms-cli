@@ -4,6 +4,7 @@ import {
     describeEmptyMachineOutput,
 } from '@todoist/cli-core/testing'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CliError } from '../../lib/errors.js'
 
 const apiMocks = vi.hoisted(() => ({
     getCommsClient: vi.fn(),
@@ -21,6 +22,14 @@ const refsMocks = vi.hoisted(() => ({
 const globalArgsMocks = vi.hoisted(() => ({
     includePrivateChannels: vi.fn().mockReturnValue(false),
     isAccessible: vi.fn().mockReturnValue(false),
+}))
+
+const permissionsMocks = vi.hoisted(() => ({
+    ensureWriteAllowed: vi.fn(),
+}))
+
+vi.mock('../../lib/permissions.js', () => ({
+    ensureWriteAllowed: permissionsMocks.ensureWriteAllowed,
 }))
 
 vi.mock('../../lib/api.js', () => ({
@@ -763,7 +772,7 @@ describe('channels delete', () => {
             )
             const client = createClient()
             apiMocks.getCommsClient.mockResolvedValue(client)
-            captureConsole('log')
+            const consoleSpy = captureConsole('log')
 
             await expect(runChannelCommand(['delete', 'Engineering', flag])).rejects.toMatchObject({
                 code: 'CHANNEL_NOT_ARCHIVED',
@@ -771,9 +780,23 @@ describe('channels delete', () => {
                     'Channel "Engineering" (id:CH500) is active, and only an archived channel can be deleted.',
                 hints: ['Archive it first with `tdc channel archive id:CH500`, then delete it'],
             })
+            expect(consoleSpy).not.toHaveBeenCalled()
             expect(client.channels.deleteChannel).not.toHaveBeenCalled()
         },
     )
+
+    it('reports a read-only login before telling the user to archive an active channel', async () => {
+        refsMocks.resolveChannelRef.mockResolvedValue(
+            createChannel(500, 'Engineering', { id: 'CH500', archived: false }),
+        )
+        permissionsMocks.ensureWriteAllowed.mockRejectedValueOnce(
+            new CliError('READ_ONLY', 'Read-only login'),
+        )
+
+        await expect(runChannelCommand(['delete', 'Engineering', '--yes'])).rejects.toMatchObject({
+            code: 'READ_ONLY',
+        })
+    })
 })
 
 describe('channels archive', () => {

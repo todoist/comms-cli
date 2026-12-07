@@ -170,9 +170,13 @@ describe('wrapResult — central 403 translation', () => {
         })
     })
 
-    it('translates a plain 403 into a FORBIDDEN CliError', async () => {
+    it.each([
+        ['no reason', {}],
+        ['a bare Forbidden', { error_code: 109, error_string: 'Forbidden' }],
+        ['a lower-case forbidden', { error_code: 109, error_string: ' forbidden ' }],
+    ])('translates a 403 with %s into FORBIDDEN with the permission hints', async (_, body) => {
         sdkMocks.deleteChannel.mockRejectedValueOnce(
-            new CommsRequestError('Request failed with status 403', 403, {}),
+            new CommsRequestError('Request failed with status 403', 403, body),
         )
         const client = createWrappedCommsClient('test-token')
 
@@ -204,25 +208,6 @@ describe('wrapResult — central 403 translation', () => {
             message: 'Comms refused this action: You can not delete active channels',
         })
         expect((error as CliError).hints ?? []).toEqual([])
-    })
-
-    it('keeps the permission hints for a 403 that only says Forbidden', async () => {
-        sdkMocks.deleteChannel.mockRejectedValueOnce(
-            new CommsRequestError('Request failed with status 403', 403, {
-                error_code: 109,
-                error_string: 'Forbidden',
-            }),
-        )
-        const client = createWrappedCommsClient('test-token')
-
-        await expect(client.channels.deleteChannel('CH500')).rejects.toMatchObject({
-            code: 'FORBIDDEN',
-            message: 'Comms refused this action: 403 Forbidden.',
-            hints: [
-                'You may not have permission for this action',
-                'Contact your workspace admin, or re-authenticate with `tdc auth login` if your token looks wrong',
-            ],
-        })
     })
 
     it('prefers INSUFFICIENT_SCOPE over FORBIDDEN when error_string indicates scope', async () => {

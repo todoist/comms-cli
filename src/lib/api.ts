@@ -234,8 +234,8 @@ function wrapResult(
             if (isForbidden(error)) {
                 // Comms says why when it can ("You can not delete active
                 // channels"); a bare "Forbidden" is most likely permissions.
-                const reason = getCommsErrorString(error)
-                if (reason && reason !== 'Forbidden') {
+                const reason = getCommsErrorString(error)?.trim()
+                if (reason && reason.toLowerCase() !== 'forbidden') {
                     throw new CliError('FORBIDDEN', `Comms refused this action: ${reason}`)
                 }
                 throw new CliError('FORBIDDEN', 'Comms refused this action: 403 Forbidden.', [
