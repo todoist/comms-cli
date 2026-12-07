@@ -659,7 +659,7 @@ describe('channels delete', () => {
         apiMocks.getCurrentWorkspaceId.mockResolvedValue(1)
         refsMocks.getDirectChannelId.mockReturnValue(null)
         refsMocks.resolveChannelRef.mockResolvedValue(
-            createChannel(500, 'Engineering', { id: 'CH500' }),
+            createChannel(500, 'Engineering', { id: 'CH500', archived: true }),
         )
     })
 
@@ -754,6 +754,26 @@ describe('channels delete', () => {
 
         expect(JSON.parse(consoleSpy.mock.calls[0][0])).toEqual({ id: 'CH500', deleted: true })
     })
+
+    it.each([['--yes'], ['--dry-run']])(
+        'refuses an active channel with %s, saying to archive it first',
+        async (flag) => {
+            refsMocks.resolveChannelRef.mockResolvedValue(
+                createChannel(500, 'Engineering', { id: 'CH500', archived: false }),
+            )
+            const client = createClient()
+            apiMocks.getCommsClient.mockResolvedValue(client)
+            captureConsole('log')
+
+            await expect(runChannelCommand(['delete', 'Engineering', flag])).rejects.toMatchObject({
+                code: 'CHANNEL_NOT_ARCHIVED',
+                message:
+                    'Channel "Engineering" (id:CH500) is active, and only an archived channel can be deleted.',
+                hints: ['Archive it first with `tdc channel archive id:CH500`, then delete it'],
+            })
+            expect(client.channels.deleteChannel).not.toHaveBeenCalled()
+        },
+    )
 })
 
 describe('channels archive', () => {
@@ -861,7 +881,7 @@ describe('channels unarchive', () => {
 })
 
 const lifecycleCommands = [
-    { name: 'delete', extraArgs: ['--yes'], method: 'deleteChannel', archived: false },
+    { name: 'delete', extraArgs: ['--yes'], method: 'deleteChannel', archived: true },
     { name: 'archive', extraArgs: [], method: 'archiveChannel', archived: false },
     { name: 'unarchive', extraArgs: [], method: 'unarchiveChannel', archived: true },
 ] as const

@@ -103,7 +103,7 @@ Examples:
 
     channel
         .command('delete <channel-ref>')
-        .description('Permanently delete a channel')
+        .description('Permanently delete an archived channel')
         .option('--workspace <ref>', 'Workspace ID or name')
         .option('--yes', 'Confirm deletion')
         .option('--dry-run', 'Show what would happen without executing')
@@ -117,6 +117,7 @@ Examples:
   tdc channel delete id:abc123 --yes --json
 
 Notes:
+  Only an archived channel can be deleted: run \`tdc channel archive\` first.
   Channel deletion is typically restricted to workspace admins.`,
         )
         .action(deleteChannel)
