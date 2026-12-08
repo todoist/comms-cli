@@ -379,7 +379,7 @@ Arguments:
 Options:
 
 - `--channel <channel-refs>` - Filter by channels (comma-separated IDs)
-- `--author <user-refs>` - Filter by author (comma-separated IDs)
+- `--author <user-ref>` - Filter by author
 - `--mention-me` - Only results mentioning current user
 - `--since <date>` - Content posted since date
 - `--until <date>` - Content posted until date

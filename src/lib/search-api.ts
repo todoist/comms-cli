@@ -25,11 +25,12 @@ export interface ExtendedSearchParams {
     type?: SearchType
     channelIds?: string[]
     conversationIds?: string[]
-    authorIds?: number[]
-    toUserIds?: number[]
+    authorId?: number
+    toUserId?: number
     mentionSelf?: boolean
-    dateFrom?: string
-    dateTo?: string
+    /** Unix seconds; the API includes both ends. */
+    afterTs?: number
+    beforeTs?: number
     limit?: number
     cursor?: string
 }
@@ -86,11 +87,11 @@ export async function extendedSearch(
     if (params.type) apiParams.type = params.type
     if (params.channelIds) apiParams.channel_ids = JSON.stringify(params.channelIds)
     if (params.conversationIds) apiParams.conversation_ids = JSON.stringify(params.conversationIds)
-    if (params.authorIds) apiParams.from_user_id = params.authorIds[0]
-    if (params.toUserIds) apiParams.to_user_id = params.toUserIds[0]
+    if (params.authorId !== undefined) apiParams.from_user_id = params.authorId
+    if (params.toUserId !== undefined) apiParams.to_user_id = params.toUserId
     if (params.mentionSelf) apiParams.mention_self = params.mentionSelf
-    if (params.dateFrom) apiParams.after_ts = new Date(params.dateFrom).getTime() / 1000
-    if (params.dateTo) apiParams.before_ts = new Date(params.dateTo).getTime() / 1000
+    if (params.afterTs !== undefined) apiParams.after_ts = params.afterTs
+    if (params.beforeTs !== undefined) apiParams.before_ts = params.beforeTs
     if (params.limit) apiParams.limit = params.limit
     if (params.cursor) apiParams.cursor_mark = params.cursor
 
