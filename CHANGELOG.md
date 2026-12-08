@@ -1,3 +1,13 @@
+## [7.0.0](https://github.com/todoist/comms-cli/compare/v6.1.1...v7.0.0) (2026-12-08)
+
+### ⚠ BREAKING CHANGES
+
+- **search:** include the --until day and reject dropped filters (#155)
+
+### Bug Fixes
+
+- **search:** include the --until day and reject dropped filters ([#155](https://github.com/todoist/comms-cli/issues/155)) ([535c706](https://github.com/todoist/comms-cli/commit/535c706865d519f7c900b01e3823ccc7c28800b1))
+
 ## [6.1.1](https://github.com/todoist/comms-cli/compare/v6.1.0...v6.1.1) (2026-12-04)
 
 ### Bug Fixes

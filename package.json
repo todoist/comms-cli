@@ -1,6 +1,6 @@
 {
     "name": "@todoist/comms-cli",
-    "version": "6.1.1",
+    "version": "7.0.0",
     "description": "TypeScript CLI for Comms",
     "type": "module",
     "main": "dist/index.js",
