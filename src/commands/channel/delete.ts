@@ -1,7 +1,9 @@
 import { previewUnlessConfirmed, requireConfirmation } from '@todoist/cli-core'
 import { getCommsClient } from '../../lib/api.js'
+import { CliError } from '../../lib/errors.js'
 import type { MutationOptions } from '../../lib/options.js'
 import { formatJson } from '../../lib/output.js'
+import { ensureWriteAllowed } from '../../lib/permissions.js'
 import { resolveChannelByRef } from './helpers.js'
 
 type DeleteChannelOptions = MutationOptions & { yes?: boolean; workspace?: string }
@@ -12,6 +14,17 @@ export async function deleteChannel(ref: string, options: DeleteChannelOptions):
     requireConfirmation(options, { command: COMMAND })
 
     const channel = await resolveChannelByRef(ref, options.workspace)
+
+    // Comms only deletes an archived channel, and refuses an active one with a 403.
+    if (!channel.archived) {
+        // Archiving needs write access as well, so a read-only login is told that first.
+        await ensureWriteAllowed()
+        throw new CliError(
+            'CHANNEL_NOT_ARCHIVED',
+            `Channel "${channel.name}" (id:${channel.id}) is active, and only an archived channel can be deleted.`,
+            [`Archive it first with \`tdc channel archive id:${channel.id}\`, then delete it`],
+        )
+    }
 
     if (
         previewUnlessConfirmed(options, {

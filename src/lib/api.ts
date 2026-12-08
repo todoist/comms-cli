@@ -232,6 +232,12 @@ function wrapResult(
                 )
             }
             if (isForbidden(error)) {
+                // Comms says why when it can ("You can not delete active
+                // channels"); a bare "Forbidden" is most likely permissions.
+                const reason = getCommsErrorString(error)?.trim()
+                if (reason && reason.toLowerCase() !== 'forbidden') {
+                    throw new CliError('FORBIDDEN', `Comms refused this action: ${reason}`)
+                }
                 throw new CliError('FORBIDDEN', 'Comms refused this action: 403 Forbidden.', [
                     'You may not have permission for this action',
                     'Contact your workspace admin, or re-authenticate with `tdc auth login` if your token looks wrong',

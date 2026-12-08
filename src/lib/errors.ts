@@ -55,6 +55,7 @@ export type ErrorCode =
     // State errors
     | 'ALREADY_INSTALLED'
     | 'BATCH_FAILED'
+    | 'CHANNEL_NOT_ARCHIVED'
     | 'PAGINATION_STALLED'
     | 'FILE_NOT_FOUND'
     | 'FILE_READ_ERROR'
