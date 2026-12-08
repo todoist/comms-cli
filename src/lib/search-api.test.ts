@@ -64,6 +64,25 @@ describe('extendedSearch', () => {
         expect(requestUrl.searchParams.get('type')).toBe('conversations')
     })
 
+    it('sends the author, recipient and time range', async () => {
+        await extendedSearch({
+            workspaceId: 69,
+            query: 'roadmap',
+            authorId: 7,
+            toUserId: 9,
+            afterTs: 1794528000,
+            beforeTs: 1796428799,
+        })
+
+        const requestUrl = new URL(fetchMock.mock.calls[0][0])
+        expect(Object.fromEntries(requestUrl.searchParams)).toMatchObject({
+            from_user_id: '7',
+            to_user_id: '9',
+            after_ts: '1794528000',
+            before_ts: '1796428799',
+        })
+    })
+
     it('sends the CLI usage headers alongside its own', async () => {
         usageTracking.setCommand('search')
 

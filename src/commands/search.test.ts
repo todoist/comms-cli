@@ -125,6 +125,80 @@ describe('search --workspace conflict', () => {
     })
 })
 
+describe('search filters', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        refsMocks.resolveWorkspaceRef.mockResolvedValue({ id: 1, name: 'Doist' })
+        searchApiMocks.extendedSearch.mockResolvedValue({
+            items: [],
+            hasMore: false,
+            isPlanRestricted: false,
+        })
+    })
+
+    const search = (...args: string[]) => {
+        captureConsole('log')
+        return createProgram().parseAsync(['node', 'tdc', 'search', 'query', ...args])
+    }
+
+    it('sends --since and --until dates as whole UTC days, in any time zone', async () => {
+        const originalTz = process.env.TZ
+        process.env.TZ = 'America/New_York'
+        try {
+            await search('--since', '2026-11-13', '--until', '2026-12-04')
+        } finally {
+            if (originalTz === undefined) delete process.env.TZ
+            else process.env.TZ = originalTz
+        }
+
+        expect(searchApiMocks.extendedSearch).toHaveBeenCalledWith(
+            expect.objectContaining({ afterTs: 1794528000, beforeTs: 1796428799 }),
+        )
+    })
+
+    it('reads a date and time as given, to the second', async () => {
+        await search('--until', '2026-12-07T04:05:06.789+02:00')
+
+        expect(searchApiMocks.extendedSearch).toHaveBeenCalledWith(
+            expect.objectContaining({ beforeTs: 1796609106 }),
+        )
+    })
+
+    it.each([
+        ['--since', 'next week'],
+        ['--since', '2026-12-7'],
+        ['--until', '2026-02-30'],
+        ['--until', '2026-02-30T12:00:00Z'],
+        ['--until', ''],
+    ])('rejects %s "%s" before any lookup', async (flag, value) => {
+        await expect(search('--workspace', 'Doist', flag, value)).rejects.toMatchObject({
+            code: 'INVALID_DATE',
+        })
+
+        expect(refsMocks.resolveWorkspaceRef).not.toHaveBeenCalled()
+        expect(searchApiMocks.extendedSearch).not.toHaveBeenCalled()
+    })
+
+    it.each(['--author', '--to'])('rejects a second %s user before any lookup', async (flag) => {
+        await expect(search('--workspace', 'Doist', flag, 'Ada,Grace')).rejects.toMatchObject({
+            code: 'INVALID_REF',
+        })
+
+        expect(refsMocks.resolveWorkspaceRef).not.toHaveBeenCalled()
+        expect(refsMocks.resolveUserRefs).not.toHaveBeenCalled()
+    })
+
+    it('sends one --author and one --to user', async () => {
+        refsMocks.resolveUserRefs.mockResolvedValueOnce([7]).mockResolvedValueOnce([9])
+
+        await search('--author', 'Ada', '--to', 'Grace')
+
+        expect(searchApiMocks.extendedSearch).toHaveBeenCalledWith(
+            expect.objectContaining({ authorId: 7, toUserId: 9 }),
+        )
+    })
+})
+
 describe('search result URLs', () => {
     const conversationResult = {
         id: 'conversation_BY2ETq2pEneE5MxErhvx5',

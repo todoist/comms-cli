@@ -261,8 +261,8 @@ tdc search "query" --to <ref>     # Messages sent to user
 tdc search "query" --title-only   # Search thread titles only
 tdc search "query" --mention-me   # Results mentioning current user
 tdc search "query" --conversation <refs> # Limit to conversations (comma-separated refs)
-tdc search "query" --since <date> # Content posted since date
-tdc search "query" --until <date> # Content posted until date
+tdc search "query" --since <date> # Content posted since date (YYYY-MM-DD is a UTC day)
+tdc search "query" --until <date> # Content posted until date, inclusive (YYYY-MM-DD is a UTC day)
 tdc search "query" --channel <refs> # Filter by channel refs (comma-separated)
 tdc search "query" --limit <n>    # Max results (default: 50)
 tdc search "query" --cursor <cur> # Pagination cursor

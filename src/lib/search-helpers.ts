@@ -2,7 +2,7 @@ import { getFullCommsURL, type SearchResult } from '@todoist/comms-sdk'
 import { Command, Option } from 'commander'
 import { getCurrentWorkspaceId } from './api.js'
 import { withCaseInsensitiveChoices } from './completion.js'
-import { formatRelativeDate } from './dates.js'
+import { DAY, SECOND, formatRelativeDate, parseLocalDate } from './dates.js'
 import { CliError } from './errors.js'
 import { includePrivateChannels } from './global-args.js'
 import type { PaginatedViewOptions } from './options.js'
@@ -79,8 +79,8 @@ export function addSharedSearchOptions<T extends Command>(
     command
         .option('--workspace <ref>', 'Workspace ID or name')
         .option('--channel <channel-refs>', 'Filter by channels (comma-separated refs)')
-        .option('--author <user-refs>', 'Filter by author (comma-separated refs)')
-        .option('--to <user-refs>', 'Messages sent to user (comma-separated refs)')
+        .option('--author <user-ref>', 'Filter by author')
+        .option('--to <user-ref>', 'Messages sent to user')
         .addOption(
             withCaseInsensitiveChoices(new Option('--type <type>', typeDescription), typeChoices),
         )
@@ -89,8 +89,8 @@ export function addSharedSearchOptions<T extends Command>(
 
     return command
         .option('--conversation <refs>', 'Limit to conversations (comma-separated refs)')
-        .option('--since <date>', 'Content posted since date')
-        .option('--until <date>', 'Content posted until date')
+        .option('--since <date>', 'Content posted since date (YYYY-MM-DD is a UTC day)')
+        .option('--until <date>', 'Content posted until date, inclusive (YYYY-MM-DD is a UTC day)')
         .option('--limit <n>', limitDescription)
         .option('--cursor <cursor>', 'Pagination cursor')
         .option('--all', 'Fetch all pages of results')
@@ -119,17 +119,66 @@ async function resolveWorkspaceId(
     return workspace.id
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Unix seconds for a --since or --until value. A bare date is that whole UTC day, so --until
+ * includes it; a date and time is read the way `parseLocalDate` reads it.
+ */
+function searchTimestamp(flag: '--since' | '--until', value: string): number {
+    const trimmed = value.trim()
+    const dateOnly = DATE_ONLY.test(trimmed)
+    const date = parseLocalDate(dateOnly ? `${trimmed}T00:00:00Z` : trimmed)
+    if (!date) {
+        throw new CliError('INVALID_DATE', `Invalid ${flag} date "${value}".`, [
+            'Use YYYY-MM-DD for a UTC day, or an ISO date and time such as 2026-04-01T09:00:00Z.',
+        ])
+    }
+    const seconds = Math.floor(date.getTime() / SECOND)
+    return dateOnly && flag === '--until' ? seconds + DAY / SECOND - 1 : seconds
+}
+
+/** Comms search filters by one user per field; a second one would be silently dropped. */
+function checkSingleUser(flag: '--author' | '--to', refs: string | undefined): void {
+    const count = refs?.split(',').length ?? 0
+    if (count > 1) {
+        throw new CliError('INVALID_REF', `Comms search takes one ${flag} user, got ${count}.`, [
+            `Pass a single user to ${flag}.`,
+        ])
+    }
+}
+
+type SearchTimestamps = Pick<ExtendedSearchParams, 'afterTs' | 'beforeTs'>
+
+/** Checks the filters that need no lookup, so a typo fails before any request. */
+function checkSearchFilters(options: SearchRequestOptions): SearchTimestamps {
+    checkSingleUser('--author', options.author)
+    checkSingleUser('--to', options.to)
+    return {
+        afterTs:
+            options.since === undefined ? undefined : searchTimestamp('--since', options.since),
+        beforeTs:
+            options.until === undefined ? undefined : searchTimestamp('--until', options.until),
+    }
+}
+
+async function resolveSearchUser(
+    ref: string | undefined,
+    workspaceId: number,
+): Promise<number | undefined> {
+    return ref === undefined ? undefined : (await resolveUserRefs(ref, workspaceId))[0]
+}
+
 async function buildSearchParams(
     workspaceId: number,
     options: SearchRequestOptions,
+    timestamps: SearchTimestamps,
 ): Promise<ExtendedSearchParams> {
     const limit = options.limit ? parseInt(options.limit, 10) : 50
 
     const channelIds = resolveStringRefs(options.channel, 'channel', resolveChannelId)
-    const authorIds = options.author
-        ? await resolveUserRefs(options.author, workspaceId)
-        : undefined
-    const toUserIds = options.to ? await resolveUserRefs(options.to, workspaceId) : undefined
+    const authorId = await resolveSearchUser(options.author, workspaceId)
+    const toUserId = await resolveSearchUser(options.to, workspaceId)
     const conversationIds = resolveStringRefs(
         options.conversation,
         'conversation',
@@ -143,11 +192,10 @@ async function buildSearchParams(
         type: options.type,
         channelIds,
         conversationIds,
-        authorIds,
-        toUserIds,
+        authorId,
+        toUserId,
         mentionSelf: options.mentionSelf,
-        dateFrom: options.since,
-        dateTo: options.until,
+        ...timestamps,
         limit,
         cursor: options.cursor,
     }
@@ -200,8 +248,9 @@ export async function runSearch(
     workspaceRef: string | undefined,
     options: SearchRequestOptions,
 ): Promise<SearchRunResult> {
+    const timestamps = checkSearchFilters(options)
     const workspaceId = await resolveWorkspaceId(workspaceRef, options.workspace)
-    const params = await buildSearchParams(workspaceId, options)
+    const params = await buildSearchParams(workspaceId, options, timestamps)
     const response = await fetchSearchPages(params, options.all)
     return {
         workspaceId,
