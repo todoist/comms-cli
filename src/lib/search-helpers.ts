@@ -2,7 +2,7 @@ import { getFullCommsURL, type SearchResult } from '@todoist/comms-sdk'
 import { Command, Option } from 'commander'
 import { getCurrentWorkspaceId } from './api.js'
 import { withCaseInsensitiveChoices } from './completion.js'
-import { formatRelativeDate, parseLocalDate } from './dates.js'
+import { DAY, SECOND, formatRelativeDate, parseLocalDate } from './dates.js'
 import { CliError } from './errors.js'
 import { includePrivateChannels } from './global-args.js'
 import type { PaginatedViewOptions } from './options.js'
@@ -120,7 +120,6 @@ async function resolveWorkspaceId(
 }
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
-const SECONDS_PER_DAY = 86_400
 
 /**
  * Unix seconds for a --since or --until value. A bare date is that whole UTC day, so --until
@@ -128,15 +127,15 @@ const SECONDS_PER_DAY = 86_400
  */
 function searchTimestamp(flag: '--since' | '--until', value: string): number {
     const trimmed = value.trim()
-    const date = parseLocalDate(trimmed)
+    const dateOnly = DATE_ONLY.test(trimmed)
+    const date = parseLocalDate(dateOnly ? `${trimmed}T00:00:00Z` : trimmed)
     if (!date) {
         throw new CliError('INVALID_DATE', `Invalid ${flag} date "${value}".`, [
             'Use YYYY-MM-DD for a UTC day, or an ISO date and time such as 2026-04-01T09:00:00Z.',
         ])
     }
-    if (!DATE_ONLY.test(trimmed)) return Math.floor(date.getTime() / 1000)
-    const dayStart = Date.parse(`${trimmed}T00:00:00Z`) / 1000
-    return flag === '--until' ? dayStart + SECONDS_PER_DAY - 1 : dayStart
+    const seconds = Math.floor(date.getTime() / SECOND)
+    return dateOnly && flag === '--until' ? seconds + DAY / SECOND - 1 : seconds
 }
 
 /** Comms search filters by one user per field; a second one would be silently dropped. */

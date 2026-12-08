@@ -141,8 +141,15 @@ describe('search filters', () => {
         return createProgram().parseAsync(['node', 'tdc', 'search', 'query', ...args])
     }
 
-    it('sends --since and --until dates as whole UTC days', async () => {
-        await search('--since', '2026-11-13', '--until', '2026-12-04')
+    it('sends --since and --until dates as whole UTC days, in any time zone', async () => {
+        const originalTz = process.env.TZ
+        process.env.TZ = 'America/New_York'
+        try {
+            await search('--since', '2026-11-13', '--until', '2026-12-04')
+        } finally {
+            if (originalTz === undefined) delete process.env.TZ
+            else process.env.TZ = originalTz
+        }
 
         expect(searchApiMocks.extendedSearch).toHaveBeenCalledWith(
             expect.objectContaining({ afterTs: 1794528000, beforeTs: 1796428799 }),

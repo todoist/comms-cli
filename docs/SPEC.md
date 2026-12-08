@@ -379,10 +379,11 @@ Arguments:
 Options:
 
 - `--channel <channel-refs>` - Filter by channels (comma-separated IDs)
-- `--author <user-ref>` - Filter by author
+- `--author <user-ref>` - Filter by author (one user)
+- `--to <user-ref>` - Messages sent to user (one user)
 - `--mention-me` - Only results mentioning current user
-- `--since <date>` - Content posted since date
-- `--until <date>` - Content posted until date
+- `--since <date>` - Content posted since date: YYYY-MM-DD is a UTC day, or an ISO date and time
+- `--until <date>` - Content posted until date, inclusive: YYYY-MM-DD is a UTC day, or an ISO date and time
 - `--limit <n>` - Max results (default: 50)
 - `--cursor <cursor>` - Pagination cursor
 - `--json` / `--ndjson` - Machine-readable output
