@@ -1,3 +1,9 @@
+## [7.1.0](https://github.com/todoist/comms-cli/compare/v7.0.0...v7.1.0) (2026-12-31)
+
+### Features
+
+- **user:** show the user's language ([#158](https://github.com/todoist/comms-cli/issues/158)) ([082473f](https://github.com/todoist/comms-cli/commit/082473fdc6377a52fc986b9c40609b1e7fbe0d26))
+
 ## [7.0.0](https://github.com/todoist/comms-cli/compare/v6.1.1...v7.0.0) (2026-12-08)
 
 ### ⚠ BREAKING CHANGES
