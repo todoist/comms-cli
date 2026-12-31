@@ -89,7 +89,7 @@ Arguments:
 
 #### `tdc user`
 
-Display current user info (name, email, timezone, default workspace).
+Display current user info (name, email, timezone, language, default workspace).
 
 #### `tdc users [workspace-ref]`
 

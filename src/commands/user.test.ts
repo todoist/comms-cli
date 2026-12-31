@@ -227,6 +227,68 @@ describe('users --full', () => {
     })
 })
 
+describe('user language line', () => {
+    const baseUser = {
+        id: 42,
+        fullName: 'Jane Smith',
+        email: 'jane@example.com',
+        timezone: 'America/New_York',
+        status: null,
+    }
+
+    beforeEach(() => {
+        vi.clearAllMocks()
+        apiMocks.getCommsClient.mockResolvedValue({
+            workspaces: {
+                getDefaultWorkspace: vi.fn().mockResolvedValue({ id: 1, name: 'Doist' }),
+            },
+        })
+    })
+
+    it('prints the language right after the timezone', async () => {
+        apiMocks.getSessionUser.mockResolvedValue({ ...baseUser, lang: 'en' })
+        const consoleSpy = captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'user'])
+
+        expect(consoleSpy.mock.calls.map((call) => call[0])).toEqual([
+            'Jane Smith',
+            '',
+            'ID:        42',
+            'Email:     jane@example.com',
+            'Timezone:  America/New_York',
+            'Language:  English (en)',
+            'Default:   Doist (id:1)',
+        ])
+    })
+
+    it.each([
+        ['pt_BR', 'Language:  Brazilian Portuguese (pt_BR)'],
+        ['zh_TW', 'Language:  Chinese (Taiwan) (zh_TW)'],
+        // Well-formed, but Intl has no name for it.
+        ['xx', 'Language:  xx'],
+        // Not a language tag Intl accepts.
+        ['x1', 'Language:  x1'],
+    ])('shows %s as %s', async (lang, expected) => {
+        apiMocks.getSessionUser.mockResolvedValue({ ...baseUser, lang })
+        const consoleSpy = captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'user'])
+
+        expect(consoleSpy.mock.calls.map((call) => call[0])).toContain(expected)
+    })
+
+    it('omits the language line when the API sends an empty language', async () => {
+        apiMocks.getSessionUser.mockResolvedValue({ ...baseUser, lang: '' })
+        const consoleSpy = captureConsole('log')
+
+        await createProgram().parseAsync(['node', 'tdc', 'user'])
+
+        const lines = consoleSpy.mock.calls.map((call) => String(call[0]))
+        expect(lines.some((line) => line.startsWith('Language:'))).toBe(false)
+    })
+})
+
 describe('user status line', () => {
     const baseUser = {
         id: 42,

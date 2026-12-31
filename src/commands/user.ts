@@ -19,6 +19,19 @@ type UsersOptions = ViewOptions & {
     includeRemoved?: boolean
 }
 
+// The API sends codes like `en` and `pt_BR`; Intl wants `pt-BR`. With `fallback: 'none'`,
+// a code Intl has no name for comes back undefined, and one it can't parse throws.
+function formatLanguage(lang: string): string {
+    try {
+        const name = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(
+            lang.replaceAll('_', '-'),
+        )
+        return name ? `${name} (${lang})` : lang
+    } catch {
+        return lang
+    }
+}
+
 async function showCurrentUser(options: ViewOptions): Promise<void> {
     const user = await getSessionUser()
     const client = await getCommsClient()
@@ -37,6 +50,9 @@ async function showCurrentUser(options: ViewOptions): Promise<void> {
     console.log(`ID:        ${user.id}`)
     console.log(`Email:     ${user.email}`)
     console.log(`Timezone:  ${user.timezone}`)
+    if (user.lang) {
+        console.log(`Language:  ${formatLanguage(user.lang)}`)
+    }
     if (user.status) {
         console.log(`Status:    ${formatStatus(user.status)}`)
     }
